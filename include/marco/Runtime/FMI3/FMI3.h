@@ -1,0 +1,180 @@
+#ifndef MARCO_RUNTIME_FMI3_FMI3_H
+#define MARCO_RUNTIME_FMI3_FMI3_H
+
+#include "marco/Runtime/Modeling/IndexSet.h"
+#include "marco/Runtime/FMI3/fmi3PlatformTypes.h"
+#include "marco/Runtime/FMI3/fmi3Functions.h"
+#include "marco/Runtime/FMI3/fmi3FunctionTypes.h"
+
+#include <cstdint>
+#include <vector>
+
+namespace marco::fmi3 {
+struct SavedBool {
+    fmi3Boolean value;
+};
+class FMUState {
+    fmi3Float64 time;
+    std::vector<fmi3Float64*> float_ptrs;
+    std::vector<size_t> float_sizes;
+    std::vector<fmi3Float64> float_values;
+    std::vector<fmi3Int64*> int_ptrs;
+    std::vector<size_t> int_sizes;
+    std::vector<fmi3Int64> int_values;
+    std::vector<fmi3Boolean*> bool_ptrs;
+    std::vector<size_t> bool_sizes;
+    std::vector<SavedBool> bool_values;
+public:
+    FMUState();
+    void init(size_t num_floats, size_t float_size, size_t num_ints, size_t int_size, size_t num_bools, size_t bool_size);
+    bool getState();
+    bool setState();
+
+};
+} // namespace marco::fmi3
+
+namespace marco::fmi3 {
+class FMUInstance {
+    fmi3String instanceName;
+    fmi3String instantiationToken;
+    fmi3InstanceEnvironment instanceEnv;
+    fmi3LogMessageCallback instanceLogger;
+    FMUState* fmuState;
+public:
+    static size_t numFMUInstances;
+    static bool initialized;
+    static std::vector<fmi3ValueReference> floats;
+    static std::vector<fmi3ValueReference> ints;
+    static std::vector<fmi3ValueReference> bools;
+    FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3LogMessageCallback logger);
+    ~FMUInstance();
+private:
+    // if the instanceName is created by strdup
+    bool createdName;
+};
+} // namespace marco::fmi3
+
+//===---------------------------------------------------------------------===//
+// Functions exported by the fmi3 library
+//===---------------------------------------------------------------------===//
+
+extern "C" {
+    // Test Function
+    bool FMI3();
+}
+
+
+//===---------------------------------------------------------------------===//
+// Functions defined inside the module of the compiled model
+//===---------------------------------------------------------------------===//
+
+extern "C" {
+
+/// Returns true if the model beeing simulated has a specified default start
+/// time.
+bool hasExperimentStartTime();
+
+/// Returns true if the model beeing simulated has a specified default end time.
+bool hasExperimentEndTime();
+
+/// Gets the specified default start time of the simulation.
+/// `bool hasExperimentStartTime()` must be checked before calling this
+/// function.
+double getExperimentStartTime();
+
+/// Gets the specified default end time of the simulation.
+/// `bool hasExperimentEndTime()` must be checked before calling this function.
+double getExperimentEndTime();
+
+/// Get the current time of the simulation.
+double getTime();
+
+/// Set the current time of the simulation.
+void setTime(double startTime);
+
+/// Get the name of the compiled Modelica model.
+char *getModelName();
+
+/// Get the instantiation token of the compiled Modelica model fmu.
+char *getInstantiationToken();
+
+/// Get the number of variables of the model that is being simulated.
+int64_t getNumOfVariables();
+
+/// Get the size of a variable.
+size_t getVariableSize(int64_t var);
+
+/// Get the value of a Float variable.
+bool getFloatVariableValue(int64_t vr, const double* allocated, const double* aligned, size_t offset, size_t size, size_t stride);
+
+/// Set the value of a Float variable.
+bool setFloatVariableValue(int64_t vr, const double* allocated, const double* aligned, size_t offset, size_t size, size_t stride);
+
+/// Get the number of Float variables.
+size_t getTotalNumOfFloatVariable();
+
+/// Get the total size of Float variables.
+size_t getTotalSizeOfFloatVariable();
+
+/// Check if the variable is of Float type
+bool isFloatVariable(int64_t vr);
+
+/// Get the value of a Integer variable.
+bool getIntegerVariableValue(int64_t vr, const int64_t* allocated, const int64_t* aligned, size_t offset, size_t size, size_t stride);
+/// Set the value of a Integer variable.
+bool setIntegerVariableValue(int64_t vr, const int64_t* allocated, const int64_t* aligned, size_t offset, size_t size, size_t stride);
+
+/// Get the number of Integer variables.
+size_t getTotalNumOfIntegerVariable();
+
+/// Get the total size of Integer variables.
+size_t getTotalSizeOfIntegerVariable();
+
+/// Check if the variable is of Integer type
+bool isIntegerVariable(int64_t vr);
+
+/// Get the value of a Boolean variable.
+bool getBooleanVariableValue(int64_t var, const bool* allocated, const bool* aligned, size_t offset, size_t size, size_t stride);
+
+/// Set the value of a Boolean variable.
+bool setBooleanVariableValue(int64_t var, const bool* allocated, const bool* aligned, size_t offset, size_t size, size_t stride);
+
+/// Get the number of Boolean variables.
+size_t getTotalNumOfBooleanVariable();
+
+/// Get the total size of Boolean variables.
+size_t getTotalSizeOfBooleanVariable();
+
+/// Check if the variable is of Boolean type
+bool isBooleanVariable(int64_t vr);
+
+/// Given the index of a variable, get the index of its derivative, if any.
+/// If the variable has no derivative, the value -1 is returned.
+int64_t getDerivative(int64_t var);
+
+/// Initialize the simulation.
+void init();
+
+/// Deinitialize the simulation.
+void deinit();
+
+/// Callback function for the beginning 'initial conditions' model solution.
+void icModelBegin();
+
+/// Callback function for the beginning of the 'initial conditions' model
+/// processing.
+void icModelEnd();
+
+/// Callback function for the end of the 'initial conditions' model
+/// processing.
+void solveICModel();
+
+/// Callback function for the beginning of the 'main' model processing.
+void dynamicModelBegin();
+
+/// Callback function for the end of the 'main' model processing.
+void dynamicModelEnd();
+
+}
+
+#endif // MARCO_RUNTIME_SIMULATION_RUNTIME_H
