@@ -34,6 +34,31 @@ public:
 } // namespace marco::fmi3
 
 namespace marco::fmi3 {
+// FMUInfo stores the static info of the FMU (variables, num of instances)
+struct FMUInfo {
+    bool initialized = false;
+    size_t numFMUInstances = 0;
+    std::vector<fmi3ValueReference> floats;
+    std::vector<fmi3ValueReference> ints;
+    std::vector<fmi3ValueReference> bools;
+};
+}
+
+namespace marco::fmi3 {
+
+typedef enum {
+    instantiated,
+    initializationMode,
+    stepMode,
+    terminated
+} StateMode;
+
+struct FMUSimulation {
+    fmi3Float64 startTime{0};
+    fmi3Float64 stopTime{-1};
+    fmi3Boolean started{fmi3False};
+};
+
 class FMUInstance {
     fmi3String instanceName;
     fmi3String instantiationToken;
@@ -41,16 +66,16 @@ class FMUInstance {
     fmi3LogMessageCallback instanceLogger;
     FMUState* fmuState;
 public:
-    static size_t numFMUInstances;
-    static bool initialized;
-    static std::vector<fmi3ValueReference> floats;
-    static std::vector<fmi3ValueReference> ints;
-    static std::vector<fmi3ValueReference> bools;
-    FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3LogMessageCallback logger);
+    static FMUInfo &getFMUInfo();
+    FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3Boolean log, fmi3LogMessageCallback logger);
     ~FMUInstance();
 private:
     // if the instanceName is created by strdup
     bool createdName;
+public:
+    FMUSimulation simulation;
+    StateMode state;
+    fmi3Boolean logOn;
 };
 } // namespace marco::fmi3
 
@@ -105,10 +130,10 @@ int64_t getNumOfVariables();
 size_t getVariableSize(int64_t var);
 
 /// Get the value of a Float variable.
-bool getFloatVariableValue(int64_t vr, const double* allocated, const double* aligned, size_t offset, size_t size, size_t stride);
+bool getFloatVariableValue(int64_t vr, const void* allocated, const void* aligned, size_t offset, size_t size, size_t stride);
 
 /// Set the value of a Float variable.
-bool setFloatVariableValue(int64_t vr, const double* allocated, const double* aligned, size_t offset, size_t size, size_t stride);
+bool setFloatVariableValue(int64_t vr, const void* allocated, const void* aligned, size_t offset, size_t size, size_t stride);
 
 /// Get the number of Float variables.
 size_t getTotalNumOfFloatVariable();
@@ -120,9 +145,9 @@ size_t getTotalSizeOfFloatVariable();
 bool isFloatVariable(int64_t vr);
 
 /// Get the value of a Integer variable.
-bool getIntegerVariableValue(int64_t vr, const int64_t* allocated, const int64_t* aligned, size_t offset, size_t size, size_t stride);
+bool getIntegerVariableValue(int64_t vr, const void* allocated, const void* aligned, size_t offset, size_t size, size_t stride);
 /// Set the value of a Integer variable.
-bool setIntegerVariableValue(int64_t vr, const int64_t* allocated, const int64_t* aligned, size_t offset, size_t size, size_t stride);
+bool setIntegerVariableValue(int64_t vr, const void* allocated, const void* aligned, size_t offset, size_t size, size_t stride);
 
 /// Get the number of Integer variables.
 size_t getTotalNumOfIntegerVariable();
@@ -175,6 +200,10 @@ void dynamicModelBegin();
 /// Callback function for the end of the 'main' model processing.
 void dynamicModelEnd();
 
+void updateNonStateVariables();
+
+void updateStateVariables(double timeStep);
+
 }
 
-#endif // MARCO_RUNTIME_SIMULATION_RUNTIME_H
+#endif // MARCO_RUNTIME_FMI3_FMI3_H
