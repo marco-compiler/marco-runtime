@@ -67,7 +67,7 @@ class FMUInstance {
     FMUState* fmuState;
 public:
     static FMUInfo &getFMUInfo();
-    FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3Boolean log, fmi3LogMessageCallback logger);
+    FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3LogMessageCallback logger, fmi3Boolean log);
     ~FMUInstance();
 private:
     // if the instanceName is created by strdup

@@ -13,13 +13,13 @@ bool FMI3(){
 //===---------------------------------------------------------------------===//
 
 namespace marco::fmi3{
-    FMUInfo &getFMUInfo() {
+    FMUInfo &FMUInstance::getFMUInfo() {
         static FMUInfo info;
         return info;
     }
     
-    FMUInstance::FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3Boolean log, fmi3LogMessageCallback logger) 
-        : instantiationToken(token), instanceEnv(env), logOn(log), instanceLogger(logger) {
+    FMUInstance::FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3LogMessageCallback logger, fmi3Boolean log) 
+        : instantiationToken(token), instanceEnv(env), instanceLogger(logger), logOn(log) {
         if(getFMUInfo().numFMUInstances==0){
             if(!getFMUInfo().initialized){
                 getFMUInfo().initialized = true;
@@ -50,7 +50,7 @@ namespace marco::fmi3{
     FMUInstance::~FMUInstance(){
         // free the instanceName created by strdup
         if(createdName){
-            free((void*)instanceName);
+            free(const_cast<char*>(instanceName));
         }
         // delete the fmuState if exists
         if(fmuState){
@@ -167,7 +167,7 @@ fmi3Instance fmi3InstantiateCoSimulation(fmi3String                     instance
     if(!strcmp(instantiationToken, getInstantiationToken())){
         // Only one instance
         if(FMUInstance::getFMUInfo().numFMUInstances == 0){
-            FMUInstance* instance = new FMUInstance(getModelName(), instantiationToken, instanceEnvironment, loggingOn, logMessage);
+            FMUInstance* instance = new FMUInstance(getModelName(), instantiationToken, instanceEnvironment, logMessage, loggingOn);
             // instantiate FMU
             init();
             icModelBegin();
@@ -743,7 +743,7 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
                                   fmi3Boolean* earlyReturn,
                                   fmi3Float64* lastSuccessfulTime){
 
-    double time = getTime();
+    // double time = getTime();
     FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);                                
     if(communicationStepSize<=0){
         return fmi3Error;
@@ -764,7 +764,8 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
     // Simulation terminated      
     if(getTime()>=fmuIns->simulation.stopTime){
         *terminateSimulation = fmi3True;
-    }                              
+    }
+    return fmi3OK;                              
 }
 
 //===---------------------------------------------------------------------===//
@@ -817,7 +818,7 @@ fmi3Status fmi3SetString (fmi3Instance instance,
 }
 
 // TODO: Binary type Not Supported
-fmi3Status fmi3GetBinaryTYPE (fmi3Instance instance,
+fmi3Status fmi3GetBinary (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
                                       size_t valueSizes[],
@@ -825,7 +826,7 @@ fmi3Status fmi3GetBinaryTYPE (fmi3Instance instance,
                                       size_t nValues){
     return fmi3Error;                                    
 }
-fmi3Status fmi3SetBinaryTYPE (fmi3Instance instance,
+fmi3Status fmi3SetBinary (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
                                       const size_t valueSizes[],
@@ -846,4 +847,98 @@ fmi3Status fmi3SetClock (fmi3Instance instance,
                                       size_t nValueReferences,
                                       const fmi3Clock values[]){
     return fmi3Error;                                    
+}
+fmi3Status fmi3GetIntervalDecimal (fmi3Instance instance,
+                                              const fmi3ValueReference valueReferences[],
+                                              size_t nValueReferences,
+                                              fmi3Float64 intervals[],
+                                              fmi3IntervalQualifier qualifiers[]){
+    return fmi3Error;                                    
+}
+fmi3Status fmi3GetIntervalFraction (fmi3Instance instance,
+                                               const fmi3ValueReference valueReferences[],
+                                               size_t nValueReferences,
+                                               fmi3UInt64 counters[],
+                                               fmi3UInt64 resolutions[],
+                                               fmi3IntervalQualifier qualifiers[]){
+    return fmi3Error;                                    
+}
+fmi3Status fmi3GetShiftDecimal (fmi3Instance instance,
+                                           const fmi3ValueReference valueReferences[],
+                                           size_t nValueReferences,
+                                           fmi3Float64 shifts[]){
+    return fmi3Error;                                    
+}
+fmi3Status fmi3GetShiftFraction (fmi3Instance instance,
+                                            const fmi3ValueReference valueReferences[],
+                                            size_t nValueReferences,
+                                            fmi3UInt64 counters[],
+                                            fmi3UInt64 resolutions[]){
+    return fmi3Error;                                    
+}
+fmi3Status fmi3SetIntervalDecimal (fmi3Instance instance,
+                                              const fmi3ValueReference valueReferences[],
+                                              size_t nValueReferences,
+                                              const fmi3Float64 intervals[]){
+    return fmi3Error;                                    
+}
+fmi3Status fmi3SetIntervalFraction (fmi3Instance instance,
+                                               const fmi3ValueReference valueReferences[],
+                                               size_t nValueReferences,
+                                               const fmi3UInt64 counters[],
+                                               const fmi3UInt64 resolutions[]){
+    return fmi3Error;                                    
+}
+fmi3Status fmi3SetShiftDecimal (fmi3Instance instance,
+                                           const fmi3ValueReference valueReferences[],
+                                           size_t nValueReferences,
+                                           const fmi3Float64 shifts[]){
+    return fmi3Error;                                    
+}
+fmi3Status fmi3SetShiftFraction (fmi3Instance instance,
+                                            const fmi3ValueReference valueReferences[],
+                                            size_t nValueReferences,
+                                            const fmi3UInt64 counters[],
+                                            const fmi3UInt64 resolutions[]){
+    return fmi3Error;                                    
+}
+fmi3Status fmi3EvaluateDiscreteStates (fmi3Instance instance){
+    return fmi3Error;                                    
+}
+fmi3Status fmi3UpdateDiscreteStates (fmi3Instance instance,
+                                                fmi3Boolean* discreteStatesNeedUpdate,
+                                                fmi3Boolean* terminateSimulation,
+                                                fmi3Boolean* nominalsOfContinuousStatesChanged,
+                                                fmi3Boolean* valuesOfContinuousStatesChanged,
+                                                fmi3Boolean* nextEventTimeDefined,
+                                                fmi3Float64* nextEventTime){
+    return fmi3Error;                                    
+}
+
+// TODO: FMUState Serialization Not Supported
+fmi3Status fmi3SerializedFMUStateSize (fmi3Instance instance,
+                                                  fmi3FMUState FMUState,
+                                                  size_t* size){
+    return fmi3Error;                                    
+}
+fmi3Status fmi3SerializeFMUState (fmi3Instance instance,
+                                                  fmi3FMUState FMUState,
+                                                  fmi3Byte serializedState[],
+                                                  size_t size){
+    return fmi3Error;                                    
+}
+fmi3Status fmi3DeserializeFMUState (fmi3Instance instance,
+                                                  const fmi3Byte serializedState[],
+                                                  size_t size,
+                                                  fmi3FMUState* FMUState){
+    return fmi3Error;                                                   
+}
+
+
+// TODO: For Structural Parameters (Not Supported)
+fmi3Status fmi3EnterConfigurationMode (fmi3Instance instance) {
+    return fmi3Error;
+}
+fmi3Status fmi3ExitConfigurationMode (fmi3Instance instance){
+    return fmi3Error;
 }
