@@ -5,6 +5,7 @@
 #include "marco/Runtime/FMI3/fmi3PlatformTypes.h"
 #include "marco/Runtime/FMI3/fmi3Functions.h"
 #include "marco/Runtime/FMI3/fmi3FunctionTypes.h"
+#include "marco/Runtime/FMI3/Solver.h"
 
 #include <cstdint>
 #include <vector>
@@ -77,6 +78,7 @@ public:
     FMUSimulation simulation;
     StateMode state;
     fmi3Boolean logOn;
+    Solver* solver;
 };
 } // namespace marco::fmi3
 

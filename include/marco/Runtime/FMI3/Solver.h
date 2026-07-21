@@ -19,6 +19,7 @@ public:
 private:
   marco::runtime::Simulation *simulation;
   std::unique_ptr<marco::runtime::Driver> driver;
+  std::unique_ptr<marco::runtime::Printer> printer;
   bool tolDefined;
   double tolerance;
 };

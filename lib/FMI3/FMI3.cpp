@@ -56,6 +56,9 @@ namespace marco::fmi3{
         if(fmuState){
             delete(fmuState);
         }
+        if(solver){
+            delete(solver);
+        }
         getFMUInfo().numFMUInstances--;
     }
 
@@ -712,6 +715,8 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
 
     FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
     fmuIns->simulation.startTime = startTime;
+    fmuIns->solver = new Solver();
+    fmuIns->solver->setTolerance(toleranceDefined, tolerance);
     if(stopTimeDefined){
         if(stopTime>=startTime){
             fmuIns->simulation.stopTime = stopTime;
@@ -731,9 +736,10 @@ fmi3Status fmi3ExitInitializationMode (fmi3Instance instance) {
     setTime(fmuIns->simulation.startTime);
 
     dynamicModelBegin();
-    // euler method
-    updateStateVariables(0);
-    updateNonStateVariables();
+    // // euler method
+    // updateStateVariables(0);
+    // updateNonStateVariables();
+    fmuIns->solver->doStep(getTime(), 0);
     dynamicModelEnd();
     
     fmuIns->state = StateMode::stepMode;
@@ -782,10 +788,11 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
         }
     }
     dynamicModelBegin();
-    // euler method
-    updateStateVariables(communicationStepSize);
-    setTime(currentCommunicationPoint + communicationStepSize);
-    updateNonStateVariables();
+    // // euler method
+    // updateStateVariables(communicationStepSize);
+    // setTime(currentCommunicationPoint + communicationStepSize);
+    // updateNonStateVariables();
+    fmuIns->solver->doStep(currentCommunicationPoint, communicationStepSize);
     dynamicModelEnd();
     // Simulation terminated      
     if(getTime()>=fmuIns->simulation.stopTime){
