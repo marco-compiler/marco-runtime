@@ -48,24 +48,39 @@ int IDA::run() {
   calcIC();
 
   do {
-    // Compute the next values of the variables belonging to IDA.
-    updateIDAVariables();
-
-    IDA_PROFILER_ALGEBRAIC_VARS_START;
-    // Update the time.
-    setTime(getIDATime());
-
-    // Compute the next values of the variables not belonging to IDA (which
-    // may depend on the IDA variables).
-    updateNonIDAVariables();
-    IDA_PROFILER_ALGEBRAIC_VARS_STOP;
-
-    // Print the values.
-    getSimulation()->getPrinter()->printValues();
+    doStep();
   } while (getTime() < simulation::getOptions().endTime);
 
   return EXIT_SUCCESS;
 }
+
+
+bool IDA::doStep(double *time, double *timeStep) {
+  // Compute the next values of the variables belonging to IDA.
+  updateIDAVariables();
+
+  IDA_PROFILER_ALGEBRAIC_VARS_START;
+  // Update the time.
+  setTime(getIDATime());
+
+  // Compute the next values of the variables not belonging to IDA (which
+  // may depend on the IDA variables).
+  updateNonIDAVariables();
+  IDA_PROFILER_ALGEBRAIC_VARS_STOP;
+
+  // Print the values.
+  getSimulation()->getPrinter()->printValues();
+  return true;
+}
+
+void IDA::updateOptions(double currentTime, double stepSize, bool tolDefined, double tolerance) {
+  runtime::sundials::ida::getOptions().timeStep = stepSize;
+  if(!tolDefined){
+    sundials::ida::getOptions().relativeTolerance = tolerance;
+    sundials::ida::getOptions().absoluteTolerance = tolerance; 
+  }
+}
+
 } // namespace marco::runtime
 
 namespace marco::runtime {

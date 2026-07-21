@@ -13,6 +13,9 @@ public:
 #endif // CLI_ENABLE
 
   int run() override;
+  bool doStep(double *time, double *timeStep = nullptr) override;
+
+  void updateOptions(double currentTime, double stepSize, bool tolDefined, double tolerance) override;
 };
 } // namespace marco::runtime
 

@@ -24,34 +24,7 @@ int EulerForward::run() {
   double time;
 
   do {
-    // Compute the next values of the state variables.
-    if (marco::runtime::simulation::getOptions().debug) {
-      std::cerr << "[Euler Forward] Updating state variables" << std::endl;
-    }
-
-    EULER_FORWARD_PROFILER_STATEVAR_START
-    updateStateVariables(eulerforward::getOptions().timeStep);
-    EULER_FORWARD_PROFILER_STATEVAR_STOP
-
-    // Move to the next step.
-    if (marco::runtime::simulation::getOptions().debug) {
-      std::cerr << "[Euler Forward] Updating time and non-state variables"
-                << std::endl;
-    }
-
-    EULER_FORWARD_PROFILER_NONSTATEVAR_START
-    time = getTime() + eulerforward::getOptions().timeStep;
-    setTime(time);
-
-    updateNonStateVariables();
-    EULER_FORWARD_PROFILER_NONSTATEVAR_STOP
-
-    if (marco::runtime::simulation::getOptions().debug) {
-      std::cerr << "[Euler Forward] Printing values" << std::endl;
-    }
-
-    // Print the values.
-    getSimulation()->getPrinter()->printValues();
+    doStep(&time);
   } while (std::abs(simulation::getOptions().endTime - time) >=
            eulerforward::getOptions().timeStep);
 
@@ -60,6 +33,42 @@ int EulerForward::run() {
   }
 
   return EXIT_SUCCESS;
+}
+
+bool EulerForward::doStep(double *time, double *timeStep) {
+  // Compute the next values of the state variables.
+  if (marco::runtime::simulation::getOptions().debug) {
+    std::cerr << "[Euler Forward] Updating state variables" << std::endl;
+  }
+
+  EULER_FORWARD_PROFILER_STATEVAR_START
+  updateStateVariables(eulerforward::getOptions().timeStep);
+  EULER_FORWARD_PROFILER_STATEVAR_STOP
+
+  // Move to the next step.
+  if (marco::runtime::simulation::getOptions().debug) {
+    std::cerr << "[Euler Forward] Updating time and non-state variables"
+              << std::endl;
+  }
+
+  EULER_FORWARD_PROFILER_NONSTATEVAR_START
+  *time = getTime() + eulerforward::getOptions().timeStep;
+  setTime(*time);
+
+  updateNonStateVariables();
+  EULER_FORWARD_PROFILER_NONSTATEVAR_STOP
+
+  if (marco::runtime::simulation::getOptions().debug) {
+    std::cerr << "[Euler Forward] Printing values" << std::endl;
+  }
+
+  // Print the values.
+  getSimulation()->getPrinter()->printValues();
+  return true;
+}
+
+void EulerForward::updateOptions(double currentTime, double stepSize, bool tolDefined, double tolerance) {
+  eulerforward::getOptions().timeStep = stepSize;
 }
 } // namespace marco::runtime
 

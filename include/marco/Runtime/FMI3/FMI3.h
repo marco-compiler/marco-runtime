@@ -25,7 +25,6 @@ class FMUState {
     std::vector<size_t> bool_sizes;
     std::vector<SavedBool> bool_values;
 public:
-    FMUState();
     void init(size_t num_floats, size_t float_size, size_t num_ints, size_t int_size, size_t num_bools, size_t bool_size);
     bool getState();
     bool setState();
@@ -68,6 +67,8 @@ class FMUInstance {
 public:
     static FMUInfo &getFMUInfo();
     FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3LogMessageCallback logger, fmi3Boolean log);
+    void logMsg(fmi3Status status, fmi3String category, fmi3String msg);
+    void errorMsg(fmi3String msg);
     ~FMUInstance();
 private:
     // if the instanceName is created by strdup

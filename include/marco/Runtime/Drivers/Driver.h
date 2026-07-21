@@ -19,6 +19,9 @@ public:
 #endif // CLI_ENABLE
 
   virtual int run() = 0;
+  virtual bool doStep(double *time, double *timeStep) = 0;
+  
+  virtual void updateOptions(double currentTime, double stepSize, bool tolDefined, double tolerance) = 0;
 
 protected:
   Simulation *getSimulation();
