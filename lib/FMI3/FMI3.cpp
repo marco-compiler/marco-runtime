@@ -58,6 +58,18 @@ namespace marco::fmi3{
         }
         getFMUInfo().numFMUInstances--;
     }
+
+    void FMUInstance::logMsg(fmi3Status status, fmi3String category, fmi3String msg){
+        if(!instanceLogger || !instanceEnv){
+            return;
+        }
+        std::string new_msg = "(" + std::string(instanceName) + ")" + std::string(msg);
+        instanceLogger(instanceEnv, status, category, new_msg.c_str());
+    }
+
+    void FMUInstance::errorMsg(fmi3String msg){
+        logMsg(fmi3Error, "", msg);
+    }
 }
 
 //===---------------------------------------------------------------------===//
@@ -165,8 +177,9 @@ fmi3Instance fmi3InstantiateCoSimulation(fmi3String                     instance
     fmi3IntermediateUpdateCallback intermediateUpdate){
 
     if(!strcmp(instantiationToken, getInstantiationToken())){
+        logMessage(instanceEnvironment, fmi3OK, "", "InstanceTokens match");
         // Only one instance
-        if(FMUInstance::getFMUInfo().numFMUInstances == 0){
+        //if(FMUInstance::getFMUInfo().numFMUInstances == 0){
             FMUInstance* instance = new FMUInstance(getModelName(), instantiationToken, instanceEnvironment, logMessage, loggingOn);
             // instantiate FMU
             init();
@@ -175,8 +188,9 @@ fmi3Instance fmi3InstantiateCoSimulation(fmi3String                     instance
             icModelEnd();
             instance->state = StateMode::instantiated;
             return (fmi3Instance) instance;
-        }
+        //}
     }
+    logMessage(instanceEnvironment, fmi3Error, "", "InstanceTokens did not match");
     return nullptr;
     
 }
@@ -263,7 +277,7 @@ fmi3Status fmi3GetFloat32(fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(getFloatVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -281,12 +295,17 @@ fmi3Status fmi3GetFloat64(fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     
+    FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
+        // ONLY FOR TEST TO BE REMOVED
+        fmuIns->logMsg(fmi3OK, "", "getFloatVariableValue returned True");
         if(getFloatVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
         }else{
+
+            fmuIns->logMsg(fmi3Error, "", "getFloatVariableValue returned False");
             return fmi3Error;
         }
     }
@@ -301,7 +320,7 @@ fmi3Status fmi3GetInt8 (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(getIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -320,7 +339,7 @@ fmi3Status fmi3GetUInt8 (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(getIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -339,7 +358,7 @@ fmi3Status fmi3GetInt16 (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(getIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -358,7 +377,7 @@ fmi3Status fmi3GetUInt16 (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(getIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -378,7 +397,7 @@ fmi3Status fmi3GetInt32  (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0;  i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(getIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -397,7 +416,7 @@ fmi3Status fmi3GetUInt32 (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(getIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -417,7 +436,7 @@ fmi3Status fmi3GetInt64  (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(getIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -437,7 +456,7 @@ fmi3Status fmi3GetUInt64 (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(getIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -456,7 +475,7 @@ fmi3Status fmi3GetBoolean (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(getBooleanVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -476,7 +495,7 @@ fmi3Status fmi3SetFloat32 (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setFloatVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -496,7 +515,7 @@ fmi3Status fmi3SetFloat64 (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setFloatVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -504,18 +523,20 @@ fmi3Status fmi3SetFloat64 (fmi3Instance instance,
             return fmi3Error;
         }
     }
+    // ONLY FOR TEST TO BE REMOVED
+    ((FMUInstance *) instance)->logMsg(fmi3OK, "", "fmiSetFloat64 success.");
     return fmi3OK;  
 }
 
 fmi3Status fmi3SetInt8 (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
-                                      const fmi3Int32 values[],
+                                      const fmi3Int8 values[],
                                       size_t nValues){
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -529,12 +550,12 @@ fmi3Status fmi3SetInt8 (fmi3Instance instance,
 fmi3Status fmi3SetUInt8  (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
-                                      const fmi3Int32 values[],
+                                      const fmi3UInt8 values[],
                                       size_t nValues){
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -548,12 +569,12 @@ fmi3Status fmi3SetUInt8  (fmi3Instance instance,
 fmi3Status fmi3SetInt16  (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
-                                      const fmi3Int32 values[],
+                                      const fmi3Int16 values[],
                                       size_t nValues){
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -567,12 +588,12 @@ fmi3Status fmi3SetInt16  (fmi3Instance instance,
 fmi3Status fmi3SetUInt16  (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
-                                      const fmi3Int32 values[],
+                                      const fmi3UInt16 values[],
                                       size_t nValues){
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -591,7 +612,7 @@ fmi3Status fmi3SetInt32  (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -605,12 +626,12 @@ fmi3Status fmi3SetInt32  (fmi3Instance instance,
 fmi3Status fmi3SetUInt32  (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
-                                      const fmi3Int32 values[],
+                                      const fmi3UInt32 values[],
                                       size_t nValues){
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -629,7 +650,7 @@ fmi3Status fmi3SetInt64  (fmi3Instance instance,
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -643,12 +664,12 @@ fmi3Status fmi3SetInt64  (fmi3Instance instance,
 fmi3Status fmi3SetUInt64  (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
-                                      const fmi3Int64 values[],
+                                      const fmi3UInt64 values[],
                                       size_t nValues){
     if(!instance) return fmi3Error;
     
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -667,7 +688,7 @@ fmi3Status fmi3SetBoolean (fmi3Instance instance,
     
     if(!instance) return fmi3Error;
     size_t offset = 0;
-    for(size_t i = 0; nValueReferences; i++){
+    for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setBooleanVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -742,9 +763,14 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
                                   fmi3Boolean* terminateSimulation,
                                   fmi3Boolean* earlyReturn,
                                   fmi3Float64* lastSuccessfulTime){
-
+    if(!instance) return fmi3Error;
     // double time = getTime();
-    FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);                                
+    FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
+    if(fmuIns->state != StateMode::stepMode){
+        fmuIns->errorMsg("Instance not in Step Mode: cannot run fmi3DoStep function");
+        return fmi3Error;
+    }                                 
+    
     if(communicationStepSize<=0){
         return fmi3Error;
     }
@@ -940,5 +966,22 @@ fmi3Status fmi3EnterConfigurationMode (fmi3Instance instance) {
     return fmi3Error;
 }
 fmi3Status fmi3ExitConfigurationMode (fmi3Instance instance){
+    return fmi3Error;
+}
+
+// TODO: Dynamic Dependencies (Not Supported)
+fmi3Status fmi3GetNumberOfVariableDependencies (fmi3Instance instance,
+                                                           fmi3ValueReference valueReference,
+                                                           size_t* nDependencies){
+    return fmi3Error;
+}
+
+fmi3Status fmi3GetVariableDependencies(fmi3Instance instance,
+                                                   fmi3ValueReference dependent,
+                                                   size_t elementIndicesOfDependent[],
+                                                   fmi3ValueReference independents[],
+                                                   size_t elementIndicesOfIndependents[],
+                                                   fmi3DependencyKind dependencyKinds[],
+                                                   size_t nDependencies){
     return fmi3Error;
 }
