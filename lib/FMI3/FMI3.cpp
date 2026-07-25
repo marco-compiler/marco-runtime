@@ -714,12 +714,12 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
                                                    fmi3Float64 stopTime) {
 
     FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
-    fmuIns->simulation.startTime = startTime;
     fmuIns->solver = new Solver();
+    fmuIns->solver->simulationInfo.startTime = startTime;
     fmuIns->solver->setTolerance(toleranceDefined, tolerance);
     if(stopTimeDefined){
         if(stopTime>=startTime){
-            fmuIns->simulation.stopTime = stopTime;
+            fmuIns->solver->simulationInfo.stopTime = stopTime;
         }else{
             fmuIns->state = StateMode::terminated;
             return fmi3Error;
@@ -733,7 +733,7 @@ fmi3Status fmi3ExitInitializationMode (fmi3Instance instance) {
     
     FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
     // startTime set at ExitInitializationMode
-    setTime(fmuIns->simulation.startTime);
+    setTime(fmuIns->solver->simulationInfo.startTime);
 
     dynamicModelBegin();
     // // euler method
@@ -743,6 +743,8 @@ fmi3Status fmi3ExitInitializationMode (fmi3Instance instance) {
     dynamicModelEnd();
     
     fmuIns->state = StateMode::stepMode;
+    std::string msg = "Step Done, current time = " + std::to_string(getTime());
+    fmuIns->logMsg(fmi3OK, "", msg.c_str());
     return fmi3OK;
 }
 
@@ -780,9 +782,9 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
     if(communicationStepSize<=0){
         return fmi3Error;
     }
-    if(!fmuIns->simulation.started){
-        if(currentCommunicationPoint == fmuIns->simulation.startTime){
-            fmuIns->simulation.started = fmi3True;
+    if(!fmuIns->solver->simulationInfo.started){
+        if(currentCommunicationPoint == fmuIns->solver->simulationInfo.startTime){
+            fmuIns->solver->simulationInfo.started = fmi3True;
         }else {
             return fmi3Error;
         }
@@ -795,9 +797,11 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
     fmuIns->solver->doStep(currentCommunicationPoint, communicationStepSize);
     dynamicModelEnd();
     // Simulation terminated      
-    if(getTime()>=fmuIns->simulation.stopTime){
+    if(getTime()>=fmuIns->solver->simulationInfo.stopTime){
         *terminateSimulation = fmi3True;
     }
+    std::string msg = "Step Done, current time = " + std::to_string(getTime());
+    fmuIns->logMsg(fmi3OK, "", msg.c_str());
     return fmi3OK;                              
 }
 

@@ -6,6 +6,15 @@
 
 namespace marco::fmi3 {
 
+struct FMUSimulationInfo {
+  double startTime{0};
+  double stopTime{-1};
+  bool started{false};
+  bool tolDefined{false};
+  double tolerance;
+};
+
+
 class Solver {
 public:
   Solver();
@@ -20,8 +29,9 @@ private:
   marco::runtime::Simulation *simulation;
   std::unique_ptr<marco::runtime::Driver> driver;
   std::unique_ptr<marco::runtime::Printer> printer;
-  bool tolDefined;
-  double tolerance;
+
+public:
+  FMUSimulationInfo simulationInfo;
 };
 } // namespace marco::fmi3
 

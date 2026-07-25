@@ -67,7 +67,7 @@ bool EulerForward::doStep(double *time, double *timeStep) {
   return true;
 }
 
-void EulerForward::updateOptions(double currentTime, double stepSize, bool tolDefined, double tolerance) {
+void EulerForward::updateOptions(double currentTime, double stepSize, bool tolDefined, double tolerance, bool started) {
   eulerforward::getOptions().timeStep = stepSize;
 }
 } // namespace marco::runtime

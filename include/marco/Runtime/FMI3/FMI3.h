@@ -53,12 +53,6 @@ typedef enum {
     terminated
 } StateMode;
 
-struct FMUSimulation {
-    fmi3Float64 startTime{0};
-    fmi3Float64 stopTime{-1};
-    fmi3Boolean started{fmi3False};
-};
-
 class FMUInstance {
     fmi3String instanceName;
     fmi3String instantiationToken;
@@ -75,7 +69,6 @@ private:
     // if the instanceName is created by strdup
     bool createdName;
 public:
-    FMUSimulation simulation;
     StateMode state;
     fmi3Boolean logOn;
     Solver* solver;

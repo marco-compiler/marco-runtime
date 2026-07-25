@@ -8,10 +8,8 @@ Solver::Solver() {
   simulation = new marco::runtime::Simulation();
   driver = marco::runtime::getDriver(simulation);
 
-  std::cout << "Driver OK\n";
   printer = std::make_unique<marco::runtime::printing::DummyPrinter>(simulation);
   simulation->setPrinter(printer.get());
-  std::cout << "Printer OK\n";
 }
 
 Solver::~Solver() {
@@ -20,18 +18,15 @@ Solver::~Solver() {
 
 void Solver::setTolerance(bool defined, double tolValue) {
   // set tolDefined to false if need to define tolerance to the solver
-  tolDefined = !defined;
+  simulationInfo.tolDefined = !defined;
   if(defined){
-    tolerance = tolValue;
+    simulationInfo.tolerance = tolValue;
   }
 }
 
 bool Solver::doStep(double currentTime, double stepSize){
-  std::cout << "start updating options\n";
-  driver->updateOptions(currentTime, stepSize, tolDefined, tolerance);
-  std::cout << "start doStep\n";
+  driver->updateOptions(currentTime, stepSize, simulationInfo.tolDefined, simulationInfo.tolerance, simulationInfo.started);
   driver->doStep(&currentTime, &stepSize);
-  std::cout << "end doStep\n";
   return true;
 }
 

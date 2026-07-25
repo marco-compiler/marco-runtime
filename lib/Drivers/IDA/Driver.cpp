@@ -73,8 +73,11 @@ bool IDA::doStep(double *time, double *timeStep) {
   return true;
 }
 
-void IDA::updateOptions(double currentTime, double stepSize, bool tolDefined, double tolerance) {
+void IDA::updateOptions(double currentTime, double stepSize, bool tolDefined, double tolerance, bool started) {
   runtime::sundials::ida::getOptions().timeStep = stepSize;
+  if(!started){
+    calcIC();
+  }
   if(!tolDefined){
     sundials::ida::getOptions().relativeTolerance = tolerance;
     sundials::ida::getOptions().absoluteTolerance = tolerance; 
