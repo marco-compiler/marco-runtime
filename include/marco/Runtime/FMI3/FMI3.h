@@ -38,6 +38,8 @@ namespace marco::fmi3 {
 struct FMUInfo {
     bool initialized = false;
     size_t numFMUInstances = 0;
+    size_t realBitWidth = 0;
+    size_t integerBitWidth = 0;
     std::vector<fmi3ValueReference> floats;
     std::vector<fmi3ValueReference> ints;
     std::vector<fmi3ValueReference> bools;
@@ -49,6 +51,8 @@ namespace marco::fmi3 {
 typedef enum {
     instantiated,
     initializationMode,
+    configurationMode,
+    reConfigurationMode,
     stepMode,
     terminated
 } StateMode;
@@ -63,7 +67,8 @@ public:
     static FMUInfo &getFMUInfo();
     FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3LogMessageCallback logger, fmi3Boolean log);
     void logMsg(fmi3Status status, fmi3String category, fmi3String msg);
-    void errorMsg(fmi3String msg);
+    void errorMsg(fmi3String functionName, fmi3String msg);
+    void functionErrMsg(fmi3String msg);
     ~FMUInstance();
 private:
     // if the instanceName is created by strdup
@@ -118,6 +123,12 @@ char *getModelName();
 
 /// Get the instantiation token of the compiled Modelica model fmu.
 char *getInstantiationToken();
+
+/// Get the bitwidth of real type
+int64_t getRealBitWidth();
+
+/// Get the bitwidth of integer type
+int64_t getIntegerBitWidth();
 
 /// Get the number of variables of the model that is being simulated.
 int64_t getNumOfVariables();
