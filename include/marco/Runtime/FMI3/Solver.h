@@ -21,9 +21,13 @@ public:
 
   ~Solver();
 
+  void updateStepSize(double stepSize);
+
+  void start();
+
   bool doStep(double currentTime, double stepSize);
 
-  void setTolerance(bool defined, double tolValue);
+  void initialize(double startTime, bool stopDefined, double stopTime, bool defined, double tolValue);
 
 private:
   marco::runtime::Simulation *simulation;

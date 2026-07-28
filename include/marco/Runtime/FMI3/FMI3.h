@@ -77,6 +77,7 @@ public:
     StateMode state;
     fmi3Boolean logOn;
     Solver* solver;
+    std::vector<fmi3ValueReference> changed;
 };
 } // namespace marco::fmi3
 
@@ -207,9 +208,8 @@ void dynamicModelBegin();
 /// Callback function for the end of the 'main' model processing.
 void dynamicModelEnd();
 
-void updateNonStateVariables();
-
-void updateStateVariables(double timeStep);
+/// update the dependent variables after a change of variable vr
+void updateVariables(int64_t vr);
 
 }
 

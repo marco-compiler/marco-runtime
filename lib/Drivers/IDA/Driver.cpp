@@ -73,14 +73,16 @@ bool IDA::doStep(double *time, double *timeStep) {
   return true;
 }
 
-void IDA::updateOptions(double currentTime, double stepSize, bool tolDefined, double tolerance, bool started) {
-  runtime::sundials::ida::getOptions().timeStep = stepSize;
-  if(!started){
+void IDA::updateOptions(double stepSize, bool tolDefined, double tolerance, bool start) {
+  if(!start){
+    runtime::sundials::ida::getOptions().timeStep = stepSize;
+    runtime::sundials::ida::getOptions().equidistantTimeGrid = true;
+    if(!tolDefined){
+      sundials::ida::getOptions().relativeTolerance = tolerance;
+      sundials::ida::getOptions().absoluteTolerance = tolerance; 
+    }
+  }else{
     calcIC();
-  }
-  if(!tolDefined){
-    sundials::ida::getOptions().relativeTolerance = tolerance;
-    sundials::ida::getOptions().absoluteTolerance = tolerance; 
   }
 }
 

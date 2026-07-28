@@ -104,7 +104,7 @@ bool RungeKutta::doStep(double *time, double *timeStep) {
   return true;
 }
 
-void RungeKutta::updateOptions(double currentTime, double stepSize, bool tolDefined, double tolerance, bool started) {
+void RungeKutta::updateOptions(double stepSize, bool tolDefined, double tolerance, bool start) {
   rungekutta::getOptions().timeStep = stepSize;
   if(!tolDefined){
     rungekutta::getOptions().tolerance = tolerance;
