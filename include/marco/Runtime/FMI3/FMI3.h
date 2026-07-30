@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <vector>
+#include <map>
 
 namespace marco::fmi3 {
 struct SavedBool {
@@ -29,6 +30,8 @@ public:
     void init(size_t num_floats, size_t float_size, size_t num_ints, size_t int_size, size_t num_bools, size_t bool_size);
     bool getState();
     bool setState();
+    bool loadState(const std::vector<fmi3ValueReference> &floats, const std::vector<fmi3ValueReference> &ints, const std::vector<fmi3ValueReference> &bools);
+    bool saveState(const std::vector<fmi3ValueReference> &floats, const std::vector<fmi3ValueReference> &ints, const std::vector<fmi3ValueReference> &bools);
 
 };
 } // namespace marco::fmi3
@@ -43,6 +46,8 @@ struct FMUInfo {
     std::vector<fmi3ValueReference> floats;
     std::vector<fmi3ValueReference> ints;
     std::vector<fmi3ValueReference> bools;
+    // map to the vr to the relative index in its type vector
+    std::map<fmi3ValueReference, size_t> indices;
 };
 }
 
@@ -66,6 +71,8 @@ class FMUInstance {
 public:
     static FMUInfo &getFMUInfo();
     FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3LogMessageCallback logger, fmi3Boolean log);
+    void saveChanges();
+    void updateChanges();
     void logMsg(fmi3Status status, fmi3String category, fmi3String msg);
     void errorMsg(fmi3String functionName, fmi3String msg);
     void functionErrMsg(fmi3String msg);
@@ -180,6 +187,9 @@ size_t getTotalSizeOfBooleanVariable();
 
 /// Check if the variable is of Boolean type
 bool isBooleanVariable(int64_t vr);
+
+/// Check if the variable has start value
+bool hasStart(int64_t vr);
 
 /// Given the index of a variable, get the index of its derivative, if any.
 /// If the variable has no derivative, the value -1 is returned.

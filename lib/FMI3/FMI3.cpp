@@ -59,7 +59,7 @@ fmi3Status setFloatVariable(const fmi3ValueReference valueReferences[],
         }
         if(needCompute){
             updateVariables(vr);
-        }else if(fmuIns->state == StateMode::instantiated){
+        }else if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
             fmuIns->changed.push_back(vr);
         }
     }
@@ -155,7 +155,7 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
                     }
                     if(needCompute){
                         updateVariables(vr);
-                    }else if(fmuIns->state == StateMode::instantiated){
+                    }else if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
                         fmuIns->changed.push_back(vr);
                     }
                 }
@@ -174,7 +174,7 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
                     }
                     if(needCompute){
                         updateVariables(vr);
-                    }else if(fmuIns->state == StateMode::instantiated){
+                    }else if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
                         fmuIns->changed.push_back(vr);
                     }
                 }
@@ -194,7 +194,7 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
             }
             if(needCompute){
                 updateVariables(vr);
-            }else if(fmuIns->state == StateMode::instantiated){
+            }else if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
                 fmuIns->changed.push_back(vr);
             }
         }
@@ -241,7 +241,7 @@ fmi3Status setBooleanVariable(const fmi3ValueReference valueReferences[],
         }
         if(needCompute){
             updateVariables(vr);
-        }else if(fmuIns->state == StateMode::instantiated){
+        }else if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
             fmuIns->changed.push_back(vr);
         }
     }
@@ -275,13 +275,17 @@ namespace marco::fmi3{
                 getFMUInfo().floats.resize(getTotalNumOfFloatVariable());
                 getFMUInfo().ints.resize(getTotalNumOfIntegerVariable());
                 getFMUInfo().bools.resize(getTotalNumOfBooleanVariable());
+                size_t floatIndex = 0, intIndex = 0, boolIndex = 0;
                 for(fmi3ValueReference vr = 1; vr <= getNumOfVariables(); vr++ ){
                     if(isFloatVariable(vr)){
                         getFMUInfo().floats.push_back(vr);
+                        getFMUInfo().indices[vr] = floatIndex++;
                     }else if(isIntegerVariable(vr)){
                         getFMUInfo().ints.push_back(vr);
+                        getFMUInfo().indices[vr] = intIndex++;
                     }else if(isBooleanVariable(vr)){
                         getFMUInfo().bools.push_back(vr);
+                        getFMUInfo().indices[vr] = boolIndex++;
                     }
                 }
             }
@@ -311,6 +315,49 @@ namespace marco::fmi3{
         getFMUInfo().numFMUInstances--;
     }
 
+    void FMUInstance::saveChanges(){
+        if(changed.empty()) return;
+
+        fmuState = new FMUState();
+        // init the sizes of the vectors in the FMUState
+        std::vector<fmi3ValueReference> floats, ints, bools;
+        size_t floatSize = 0, intSize = 0, boolSize = 0;
+        for(auto vr : changed){
+            if(isFloatVariable(vr)){
+                floats.push_back(vr);
+                floatSize += getVariableSize(vr);
+            }else if(isIntegerVariable(vr)){
+                ints.push_back(vr);
+                intSize += getVariableSize(vr);
+            }else if(isBooleanVariable(vr)){
+                bools.push_back(vr);
+                boolSize += getVariableSize(vr);
+            }
+        }
+        fmuState->init(floats.size(), floatSize,
+            ints.size(), intSize, bools.size(), boolSize);
+        // load the changes from global variable
+        fmuState->loadState(floats, ints, bools);
+    }
+
+    void FMUInstance::updateChanges(){
+        if(changed.empty()) return;
+
+        std::vector<fmi3ValueReference> floats, ints, bools;
+        for(auto vr : changed){
+            if(isFloatVariable(vr)){
+                floats.push_back(vr);
+            }else if(isIntegerVariable(vr)){
+                ints.push_back(vr);
+            }else if(isBooleanVariable(vr)){
+                bools.push_back(vr);
+            }
+        }
+        // overwrite the changes on the global variables
+        fmuState->saveState(floats, ints, bools);
+        delete(fmuState);
+    }
+
     void FMUInstance::logMsg(fmi3Status status, fmi3String category, fmi3String msg){
         if(!instanceLogger || !instanceEnv){
             return;
@@ -330,6 +377,7 @@ namespace marco::fmi3{
         std::string err_msg = std::string(msg) + " failed";
         logMsg(fmi3Error, "", err_msg.c_str());
     }
+
 }
 
 //===---------------------------------------------------------------------===//
@@ -361,41 +409,44 @@ namespace marco::fmi3{
 
     bool FMUState::getState() {
         time = getTime();
-        size_t float_off = 0;
-        int i = 0;
-        for(fmi3ValueReference vr : FMUInstance::getFMUInfo().floats){
-            size_t size = getVariableSize(vr);
-            float_sizes.push_back(size);
-            getFloatVariableValue(vr, float_ptrs[i], float_ptrs[i], 0, size, 1);
-            float_off += size;
-            float_ptrs.push_back(&float_values[float_off]);
-            i++;
-        }
-        size_t int_off = 0;
-        i = 0;
-        for(fmi3ValueReference vr : FMUInstance::getFMUInfo().ints){
-            size_t size = getVariableSize(vr);
-            int_sizes.push_back(size);
-            getIntegerVariableValue(vr, int_ptrs[i], int_ptrs[i], 0, size, 1);
-            int_off += size;
-            int_ptrs.push_back(&int_values[int_off]);
-            i++;
-        }
-        size_t bool_off = 0;
-        i = 0;
-        for(fmi3ValueReference vr : FMUInstance::getFMUInfo().bools){
-            size_t size = getVariableSize(vr);
-            bool_sizes.push_back(size);
-            getBooleanVariableValue(vr, bool_ptrs[i], bool_ptrs[i], 0, size, 1);
-            bool_off += size;
-            bool_ptrs.push_back(&bool_values[bool_off].value);
-            i++;
-        }
+        loadState(FMUInstance::getFMUInfo().floats, FMUInstance::getFMUInfo().ints, FMUInstance::getFMUInfo().bools);
+        // size_t float_off = 0;
+        // int i = 0;
+        // for(fmi3ValueReference vr : FMUInstance::getFMUInfo().floats){
+        //     size_t size = getVariableSize(vr);
+        //     float_sizes.push_back(size);
+        //     getFloatVariableValue(vr, float_ptrs[i], float_ptrs[i], 0, size, 1);
+        //     float_off += size;
+        //     float_ptrs.push_back(&float_values[float_off]);
+        //     i++;
+        // }
+        // size_t int_off = 0;
+        // i = 0;
+        // for(fmi3ValueReference vr : FMUInstance::getFMUInfo().ints){
+        //     size_t size = getVariableSize(vr);
+        //     int_sizes.push_back(size);
+        //     getIntegerVariableValue(vr, int_ptrs[i], int_ptrs[i], 0, size, 1);
+        //     int_off += size;
+        //     int_ptrs.push_back(&int_values[int_off]);
+        //     i++;
+        // }
+        // size_t bool_off = 0;
+        // i = 0;
+        // for(fmi3ValueReference vr : FMUInstance::getFMUInfo().bools){
+        //     size_t size = getVariableSize(vr);
+        //     bool_sizes.push_back(size);
+        //     getBooleanVariableValue(vr, bool_ptrs[i], bool_ptrs[i], 0, size, 1);
+        //     bool_off += size;
+        //     bool_ptrs.push_back(&bool_values[bool_off].value);
+        //     i++;
+        // }
         return true;
     }
     
     bool FMUState::setState() {
         setTime(time);
+        saveState(FMUInstance::getFMUInfo().floats, FMUInstance::getFMUInfo().ints, FMUInstance::getFMUInfo().bools);
+        /*
         int i = 0;
         for(fmi3ValueReference vr : FMUInstance::getFMUInfo().floats){
             setFloatVariableValue(vr, float_ptrs[i], float_ptrs[i], 0, float_sizes[i], 1);
@@ -411,9 +462,63 @@ namespace marco::fmi3{
             getBooleanVariableValue(vr, bool_ptrs[i], bool_ptrs[i], 0, bool_sizes[i], 1);
             i++;
         }
+        */
         return true;
     }
 
+    bool FMUState::loadState(const std::vector<fmi3ValueReference> &floats, const std::vector<fmi3ValueReference> &ints, const std::vector<fmi3ValueReference> &bools) {
+        size_t float_off = 0;
+        int i = 0;
+        for(fmi3ValueReference vr : floats){
+            size_t size = getVariableSize(vr);
+            float_sizes[i] = size;
+            float_ptrs[i] = &float_values[float_off];
+            getFloatVariableValue(vr, float_ptrs[i], float_ptrs[i], 0, size, 1);
+            float_off += size;
+            i++;
+        }
+        size_t int_off = 0;
+        i = 0;
+        for(fmi3ValueReference vr : ints){
+            size_t size = getVariableSize(vr);
+            int_sizes[i] = size;
+            int_ptrs[i] = &int_values[int_off];
+            getIntegerVariableValue(vr, int_ptrs[i], int_ptrs[i], 0, size, 1);
+            int_off += size;
+            i++;
+        }
+        size_t bool_off = 0;
+        i = 0;
+        for(fmi3ValueReference vr : bools){
+            size_t size = getVariableSize(vr);
+            bool_sizes[i] = size;
+            bool_ptrs[i] = &bool_values[bool_off].value;
+            getBooleanVariableValue(vr, bool_ptrs[i], bool_ptrs[i], 0, size, 1);
+            bool_off += size;
+            i++;
+        }
+        return true;
+    }
+
+    bool FMUState::saveState(const std::vector<fmi3ValueReference> &floats, const std::vector<fmi3ValueReference> &ints, const std::vector<fmi3ValueReference> &bools) {
+        
+        int i = 0;
+        for(fmi3ValueReference vr : floats){
+            setFloatVariableValue(vr, float_ptrs[i], float_ptrs[i], 0, float_sizes[i], 1);
+            i++;
+        }
+        i = 0;
+        for(fmi3ValueReference vr : ints){
+            setIntegerVariableValue(vr, int_ptrs[i], int_ptrs[i], 0, int_sizes[i], 1);
+            i++;
+        }
+        i = 0;
+        for(fmi3ValueReference vr : bools){
+            getBooleanVariableValue(vr, bool_ptrs[i], bool_ptrs[i], 0, bool_sizes[i], 1);
+            i++;
+        }
+        return true;
+    }
 }
 
 //===---------------------------------------------------------------------===//
@@ -886,11 +991,21 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
                                                    fmi3Float64 stopTime) {
 
     FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
-    
+
+    fmuIns->logMsg(fmi3OK, "", "ENTERED in INITIALIZATION");   
+    // store the changes during instantiated state
+    fmuIns->saveChanges();
+    fmuIns->logMsg(fmi3OK, "", "SAVED");                                                
+    // re-run the ICModel
+    solveICModel();
+    // update the changes during instantiated state
+    fmuIns->updateChanges();
+    fmuIns->logMsg(fmi3OK, "", "UPDATED");       
     // compute the variables after set in instantiated Mode
     for(auto vr : fmuIns->changed){
         updateVariables(vr);
     }
+
     fmuIns->solver = new Solver();
     fmuIns->solver->simulationInfo.startTime = startTime;
     if(stopTimeDefined){
