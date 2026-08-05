@@ -71,7 +71,6 @@ class FMUInstance {
 public:
     static FMUInfo &getFMUInfo();
     FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3LogMessageCallback logger, fmi3Boolean log);
-    void saveChanges();
     void updateChanges();
     void logMsg(fmi3Status status, fmi3String category, fmi3String msg);
     void errorMsg(fmi3String functionName, fmi3String msg);
@@ -85,6 +84,8 @@ public:
     fmi3Boolean logOn;
     Solver* solver;
     std::vector<fmi3ValueReference> changed;
+    bool icEnd = true;
+    bool dynEnd = true;
 };
 } // namespace marco::fmi3
 

@@ -26,10 +26,17 @@ template <typename T>
 fmi3Status getFloatVariable(const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
                                       T values[],
-                                      size_t nValues){
+                                      size_t nValues, FMUInstance *fmuIns){
+    if(fmuIns->state == StateMode::initializationMode)  {
+        fmuIns->updateChanges();
+    }
     size_t offset = 0;
     for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
+        if(fmuIns->state == StateMode::instantiated && !hasStart(vr)){
+            // cannot get start value
+            return fmi3Error;
+        }
         if(getFloatVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
         }else{
@@ -49,7 +56,6 @@ fmi3Status setFloatVariable(const fmi3ValueReference valueReferences[],
                                       const T values[],
                                       size_t nValues, FMUInstance *fmuIns){
     size_t offset = 0;
-    bool needCompute = fmuIns->state == StateMode::initializationMode;
     for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
         if(setFloatVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
@@ -57,10 +63,13 @@ fmi3Status setFloatVariable(const fmi3ValueReference valueReferences[],
         }else{
             return fmi3Error;
         }
-        if(needCompute){
-            updateVariables(vr);
-        }else if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
-            fmuIns->changed.push_back(vr);
+        if(fmuIns->state == StateMode::instantiated){
+            if(hasStart(vr)){
+                fmuIns->changed.push_back(vr);
+            }else{
+                // cannot set start value
+                return fmi3Error;
+            }
         }
     }
     if(offset == nValues){
@@ -74,7 +83,10 @@ template <typename T>
 fmi3Status getIntegerVariable(const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
                                       T values[],
-                                      size_t nValues){
+                                      size_t nValues, FMUInstance *fmuIns){
+    if(fmuIns->state == StateMode::initializationMode)  {
+        fmuIns->updateChanges();
+    }
     size_t offset = 0;
     if(FMUInstance::getFMUInfo().integerBitWidth/8 != sizeof(values[0])){
         if(FMUInstance::getFMUInfo().integerBitWidth/8 > sizeof(values[0])) {
@@ -83,6 +95,11 @@ fmi3Status getIntegerVariable(const fmi3ValueReference valueReferences[],
                 int32_t* temp = static_cast<int32_t*>(valuesAddr);
                 for(size_t i = 0; i < nValueReferences; i++){
                     fmi3ValueReference vr = valueReferences[i];
+                    if(fmuIns->state == StateMode::instantiated && !hasStart(vr)){
+                        // cannot get Start value
+                        free(temp);
+                        return fmi3Error;
+                    }
                     if(getIntegerVariableValue(vr, &temp[offset], &temp[offset], 0, getVariableSize(vr), 1)){
                         offset += getVariableSize(vr);
                     }else{
@@ -97,6 +114,11 @@ fmi3Status getIntegerVariable(const fmi3ValueReference valueReferences[],
                 int64_t* temp = static_cast<int64_t*>(valuesAddr);
                 for(size_t i = 0; i < nValueReferences; i++){
                     fmi3ValueReference vr = valueReferences[i];
+                    if(fmuIns->state == StateMode::instantiated && !hasStart(vr)){
+                        // cannot get Start value
+                        free(temp);
+                        return fmi3Error;
+                    }
                     if(getIntegerVariableValue(vr, &temp[offset], &temp[offset], 0, getVariableSize(vr), 1)){
                         offset += getVariableSize(vr);
                     }else{
@@ -116,6 +138,10 @@ fmi3Status getIntegerVariable(const fmi3ValueReference valueReferences[],
     } else {
         for(size_t i = 0; i < nValueReferences; i++){
             fmi3ValueReference vr = valueReferences[i];
+            if(fmuIns->state == StateMode::instantiated && !hasStart(vr)){
+                // cannot get Start value
+                return fmi3Error;
+            }
             if(getIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
                 offset += getVariableSize(vr);
             }else{
@@ -136,7 +162,6 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
                                       const T values[],
                                       size_t nValues, FMUInstance *fmuIns){
     size_t offset = 0;
-    bool needCompute = fmuIns->state == StateMode::initializationMode;
     if(FMUInstance::getFMUInfo().integerBitWidth/8 != sizeof(values[0])){
         if(FMUInstance::getFMUInfo().integerBitWidth/8 > sizeof(values[0])) {
             void* valuesAddr = allocateIntegerBuffer(nValues);
@@ -147,17 +172,21 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
                 }
                 for(size_t i = 0; i < nValueReferences; i++){
                     fmi3ValueReference vr = valueReferences[i];
+                    if(fmuIns->state == StateMode::instantiated){
+                        if(hasStart(vr)){
+                            fmuIns->changed.push_back(vr);
+                        }else{
+                            // cannot set start value
+                            return fmi3Error;
+                        }
+                    }
                     if(setIntegerVariableValue(vr, &temp[offset], &temp[offset], 0, getVariableSize(vr), 1)){
                         offset += getVariableSize(vr);
                     }else{
                         free(temp);
                         return fmi3Error;
                     }
-                    if(needCompute){
-                        updateVariables(vr);
-                    }else if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
-                        fmuIns->changed.push_back(vr);
-                    }
+                    
                 }
             }else if(FMUInstance::getFMUInfo().integerBitWidth == 64){
                 int64_t* temp = static_cast<int64_t*>(valuesAddr);
@@ -166,15 +195,22 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
                 }
                 for(size_t i = 0; i < nValueReferences; i++){
                     fmi3ValueReference vr = valueReferences[i];
+                    if(fmuIns->state == StateMode::instantiated){
+                        if(hasStart(vr)){
+                            fmuIns->changed.push_back(vr);
+                        }else{
+                            free(temp);
+                            // cannot set start value
+                            return fmi3Error;
+                        }
+                    }
                     if(setIntegerVariableValue(vr, &temp[offset], &temp[offset], 0, getVariableSize(vr), 1)){
                         offset += getVariableSize(vr);
                     }else{
                         free(temp);
                         return fmi3Error;
                     }
-                    if(needCompute){
-                        updateVariables(vr);
-                    }else if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
+                    if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
                         fmuIns->changed.push_back(vr);
                     }
                 }
@@ -187,14 +223,20 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
     } else {
         for(size_t i = 0; i < nValueReferences; i++){
             fmi3ValueReference vr = valueReferences[i];
+            if(fmuIns->state == StateMode::instantiated){
+                if(hasStart(vr)){
+                    fmuIns->changed.push_back(vr);
+                }else{
+                    // cannot set start value
+                    return fmi3Error;
+                }
+            }
             if(setIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
                 offset += getVariableSize(vr);
             }else{
                 return fmi3Error;
             }
-            if(needCompute){
-                updateVariables(vr);
-            }else if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
+            if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
                 fmuIns->changed.push_back(vr);
             }
         }
@@ -209,10 +251,17 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
 fmi3Status getBooleanVariable(const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
                                       bool values[],
-                                      size_t nValues){
+                                      size_t nValues, FMUInstance *fmuIns){
+    if(fmuIns->state == StateMode::initializationMode)  {
+        fmuIns->updateChanges();
+    }
     size_t offset = 0;
     for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
+        if(fmuIns->state == StateMode::instantiated && !hasStart(vr)){
+            // cannot get start value
+            return fmi3Error;
+        }
         if(getBooleanVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
         }else{
@@ -231,18 +280,21 @@ fmi3Status setBooleanVariable(const fmi3ValueReference valueReferences[],
                                       const bool values[],
                                       size_t nValues, FMUInstance *fmuIns){
     size_t offset = 0;
-    bool needCompute = fmuIns->state == StateMode::initializationMode;
     for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
+
+        if(fmuIns->state == StateMode::instantiated){
+            if(hasStart(vr)){
+                fmuIns->changed.push_back(vr);
+            }else {
+                // variable has not start value
+                return fmi3Error;
+            }
+        }
         if(setBooleanVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
         }else{
             return fmi3Error;
-        }
-        if(needCompute){
-            updateVariables(vr);
-        }else if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
-            fmuIns->changed.push_back(vr);
         }
     }
     if(offset == nValues){
@@ -314,7 +366,7 @@ namespace marco::fmi3{
         }
         getFMUInfo().numFMUInstances--;
     }
-
+    /*
     void FMUInstance::saveChanges(){
         if(changed.empty()) return;
 
@@ -356,6 +408,20 @@ namespace marco::fmi3{
         // overwrite the changes on the global variables
         fmuState->saveState(floats, ints, bools);
         delete(fmuState);
+    }
+    */
+
+    void FMUInstance::updateChanges(){
+        if(changed.empty()) return;
+        
+        if(changed.size() > 1){ // if changed more than one -> run all the init functions with dependencies
+            updateVariables(0);
+        }else{
+            // update using the single vr
+            updateVariables(changed[0]);
+        }
+        
+        changed.clear();
     }
 
     void FMUInstance::logMsg(fmi3Status status, fmi3String category, fmi3String msg){
@@ -548,9 +614,14 @@ fmi3Instance fmi3InstantiateCoSimulation(fmi3String                     instance
             FMUInstance* instance = new FMUInstance(getModelName(), instantiationToken, instanceEnvironment, logMessage, loggingOn);
             // instantiate FMU
             init();
+            logMessage(instanceEnvironment, fmi3OK, "", "Init OK");
             icModelBegin();
+            // icModel need end
+            instance->icEnd = false;
+            logMessage(instanceEnvironment, fmi3OK, "", "IC Model OK");
             solveICModel();
-            icModelEnd();
+            logMessage(instanceEnvironment, fmi3OK, "", "IC Solved OK");
+            //icModelEnd();
             instance->state = StateMode::instantiated;
             return (fmi3Instance) instance;
         //}
@@ -582,9 +653,11 @@ fmi3Status fmi3SetDebugLogging (fmi3Instance instance,
 fmi3Status fmi3Reset(fmi3Instance instance){
     if(instance){
         init();
+        setTime(0);
         icModelBegin();
+        static_cast<FMUInstance *>(instance)->icEnd = false;
         solveICModel();
-        icModelEnd();
+        //icModelEnd();
         ((FMUInstance*)instance)->state = StateMode::instantiated;
     }
     return fmi3OK;     
@@ -641,7 +714,7 @@ fmi3Status fmi3GetFloat32(fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getFloatVariable(valueReferences, nValueReferences, values, nValues) == fmi3OK){
+    if(getFloatVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -656,7 +729,7 @@ fmi3Status fmi3GetFloat64(fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getFloatVariable(valueReferences, nValueReferences, values, nValues) == fmi3OK){
+    if(getFloatVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -671,7 +744,7 @@ fmi3Status fmi3GetInt8 (fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues) == fmi3OK){
+    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -686,7 +759,7 @@ fmi3Status fmi3GetUInt8 (fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues) == fmi3OK){
+    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -701,7 +774,7 @@ fmi3Status fmi3GetInt16 (fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues) == fmi3OK){
+    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -716,7 +789,7 @@ fmi3Status fmi3GetUInt16 (fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues) == fmi3OK){
+    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -732,7 +805,7 @@ fmi3Status fmi3GetInt32  (fmi3Instance instance,
 
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues) == fmi3OK){
+    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -747,7 +820,7 @@ fmi3Status fmi3GetUInt32 (fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues) == fmi3OK){
+    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -762,7 +835,7 @@ fmi3Status fmi3GetInt64  (fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues) == fmi3OK){
+    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -778,7 +851,7 @@ fmi3Status fmi3GetUInt64 (fmi3Instance instance,
 
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues) == fmi3OK){
+    if(getIntegerVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -793,7 +866,7 @@ fmi3Status fmi3GetBoolean (fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getBooleanVariable(valueReferences, nValueReferences, values, nValues) == fmi3OK){
+    if(getBooleanVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -991,20 +1064,14 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
                                                    fmi3Float64 stopTime) {
 
     FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
+    if(fmuIns->state != StateMode::instantiated) {
+        fmuIns->errorMsg(__func__, "Not in Instanstiated State.");
+        return fmi3Error;
+    }
 
     fmuIns->logMsg(fmi3OK, "", "ENTERED in INITIALIZATION");   
-    // store the changes during instantiated state
-    fmuIns->saveChanges();
-    fmuIns->logMsg(fmi3OK, "", "SAVED");                                                
-    // re-run the ICModel
-    solveICModel();
-    // update the changes during instantiated state
     fmuIns->updateChanges();
-    fmuIns->logMsg(fmi3OK, "", "UPDATED");       
-    // compute the variables after set in instantiated Mode
-    for(auto vr : fmuIns->changed){
-        updateVariables(vr);
-    }
+    fmuIns->logMsg(fmi3OK, "", "SAVED");
 
     fmuIns->solver = new Solver();
     fmuIns->solver->simulationInfo.startTime = startTime;
@@ -1023,6 +1090,9 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
 fmi3Status fmi3ExitInitializationMode (fmi3Instance instance) {
     
     FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
+    fmuIns->updateChanges();
+    icModelEnd();
+    fmuIns->icEnd = true;
     // startTime set at ExitInitializationMode
     setTime(fmuIns->solver->simulationInfo.startTime);
     
@@ -1035,6 +1105,14 @@ fmi3Status fmi3ExitInitializationMode (fmi3Instance instance) {
 fmi3Status fmi3Terminate (fmi3Instance instance) {
     FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
     fmuIns->state = StateMode::terminated;
+    if(fmuIns->icEnd){
+        icModelEnd();
+        fmuIns->icEnd = true;
+    }
+    if(fmuIns->dynEnd){
+        dynamicModelEnd();
+        fmuIns->dynEnd = true;
+    }
     return fmi3OK;
 }
 
@@ -1067,19 +1145,22 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
         return fmi3Error;
     }
     fmuIns->solver->updateStepSize(communicationStepSize);
-    dynamicModelBegin();
     if(!fmuIns->solver->simulationInfo.started){
         if(currentCommunicationPoint == fmuIns->solver->simulationInfo.startTime){
+            dynamicModelBegin();
+            fmuIns->dynEnd = false;
             fmuIns->solver->start();
         }else {
             return fmi3Error;
         }
     }
     fmuIns->solver->doStep(currentCommunicationPoint, communicationStepSize);
-    dynamicModelEnd();
+    // dynamicModelEnd();
     // Simulation terminated      
     if(fmuIns->solver->simulationInfo.stopTime!=-1 && getTime()>=fmuIns->solver->simulationInfo.stopTime){
         *terminateSimulation = fmi3True;
+        dynamicModelEnd();
+        fmuIns->dynEnd = true;
     }
     std::string msg = "Step Done, current time = " + std::to_string(getTime());
     fmuIns->logMsg(fmi3OK, "", msg.c_str());
@@ -1118,30 +1199,7 @@ fmi3Status fmi3ExitConfigurationMode (fmi3Instance instance){
 //===---------------------------------------------------------------------===//
 // FMI3Functions: NOT IMPLEMENTED
 //===---------------------------------------------------------------------===//
-fmi3Instance fmi3InstantiateModelExchange (
-    fmi3String                 instanceName,
-    fmi3String                 instantiationToken,
-    fmi3String                 resourcePath,
-    fmi3Boolean                visible,
-    fmi3Boolean                loggingOn,
-    fmi3InstanceEnvironment    instanceEnvironment,
-    fmi3LogMessageCallback     logMessage) {
-    return nullptr;        
-}
 
-fmi3Instance fmi3InstantiateScheduledExecution (
-    fmi3String                     instanceName,
-    fmi3String                     instantiationToken,
-    fmi3String                     resourcePath,
-    fmi3Boolean                    visible,
-    fmi3Boolean                    loggingOn,
-    fmi3InstanceEnvironment        instanceEnvironment,
-    fmi3LogMessageCallback         logMessage,
-    fmi3ClockUpdateCallback        clockUpdate,
-    fmi3LockPreemptionCallback     lockPreemption,
-    fmi3UnlockPreemptionCallback   unlockPreemption) {
-    return nullptr;
-}
 
 // TODO: Event Mode Not Supported
 fmi3Status fmi3EnterEventMode (fmi3Instance instance) {
@@ -1301,3 +1359,122 @@ fmi3Status fmi3GetVariableDependencies(fmi3Instance instance,
 }
 
 
+
+// TODO: Get Partial Derivatives
+fmi3Status fmi3GetDirectionalDerivative (fmi3Instance instance,
+                                                    const fmi3ValueReference unknowns[],
+                                                    size_t nUnknowns,
+                                                    const fmi3ValueReference knowns[],
+                                                    size_t nKnowns,
+                                                    const fmi3Float64 seed[],
+                                                    size_t nSeed,
+                                                    fmi3Float64 sensitivity[],
+                                                    size_t nSensitivity){
+    return fmi3Error;
+}
+
+fmi3Status fmi3GetAdjointDerivative (fmi3Instance instance,
+                                                const fmi3ValueReference unknowns[],
+                                                size_t nUnknowns,
+                                                const fmi3ValueReference knowns[],
+                                                size_t nKnowns,
+                                                const fmi3Float64 seed[],
+                                                size_t nSeed,
+                                                fmi3Float64 sensitivity[],
+                                                size_t nSensitivity){
+    return fmi3Error;
+}
+
+//===---------------------------------------------------------------------===//
+// FMI3Functions: NOT IMPLEMENTED : Model Exchange
+//===---------------------------------------------------------------------===//
+fmi3Instance fmi3InstantiateModelExchange (
+    fmi3String                 instanceName,
+    fmi3String                 instantiationToken,
+    fmi3String                 resourcePath,
+    fmi3Boolean                visible,
+    fmi3Boolean                loggingOn,
+    fmi3InstanceEnvironment    instanceEnvironment,
+    fmi3LogMessageCallback     logMessage) {
+    return nullptr;        
+}
+
+
+fmi3Status fmi3EnterContinuousTimeMode (fmi3Instance instance){
+    return fmi3Error;
+}
+
+fmi3Status fmi3CompletedIntegratorStep (fmi3Instance instance,
+                                                   fmi3Boolean  noSetFMUStatePriorToCurrentPoint,
+                                                   fmi3Boolean* enterEventMode,
+                                                   fmi3Boolean* terminateSimulation){
+    return fmi3Error;
+}
+
+fmi3Status fmi3SetTime (fmi3Instance instance, fmi3Float64 time) {
+    return fmi3Error;
+}
+
+fmi3Status fmi3SetContinuousStates (fmi3Instance instance,
+                                               const fmi3Float64 continuousStates[],
+                                               size_t nContinuousStates){
+    return fmi3Error;
+}
+
+fmi3Status fmi3GetContinuousStateDerivatives (fmi3Instance instance,
+                                                         fmi3Float64 derivatives[],
+                                                         size_t nContinuousStates){
+    return fmi3Error;
+}
+
+
+fmi3Status fmi3GetEventIndicators (fmi3Instance instance,
+                                              fmi3Float64 eventIndicators[],
+                                              size_t nEventIndicators){
+    return fmi3Error;
+}
+
+fmi3Status fmi3GetContinuousStates (fmi3Instance instance,
+                                               fmi3Float64 continuousStates[],
+                                               size_t nContinuousStates){
+    return fmi3Error;
+}
+
+fmi3Status fmi3GetNominalsOfContinuousStates (fmi3Instance instance,
+                                                         fmi3Float64 nominals[],
+                                                         size_t nContinuousStates){
+    return fmi3Error;
+}
+
+fmi3Status fmi3GetNumberOfEventIndicators (fmi3Instance instance,
+                                                      size_t* nEventIndicators){
+    return fmi3Error;
+}
+
+fmi3Status fmi3GetNumberOfContinuousStates (fmi3Instance instance,
+                                                       size_t* nContinuousStates){
+    return fmi3Error;
+}
+
+//===---------------------------------------------------------------------===//
+// FMI3Functions: NOT IMPLEMENTED : Schedule Execution
+//===---------------------------------------------------------------------===//
+fmi3Instance fmi3InstantiateScheduledExecution (
+    fmi3String                     instanceName,
+    fmi3String                     instantiationToken,
+    fmi3String                     resourcePath,
+    fmi3Boolean                    visible,
+    fmi3Boolean                    loggingOn,
+    fmi3InstanceEnvironment        instanceEnvironment,
+    fmi3LogMessageCallback         logMessage,
+    fmi3ClockUpdateCallback        clockUpdate,
+    fmi3LockPreemptionCallback     lockPreemption,
+    fmi3UnlockPreemptionCallback   unlockPreemption) {
+    return nullptr;
+}
+
+fmi3Status fmi3ActivateModelPartition (fmi3Instance instance,
+                                                  fmi3ValueReference clockReference,
+                                                  fmi3Float64 activationTime){
+    return fmi3Error;
+}

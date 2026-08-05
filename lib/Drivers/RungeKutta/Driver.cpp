@@ -105,9 +105,12 @@ bool RungeKutta::doStep(double *time, double *timeStep) {
 }
 
 void RungeKutta::updateOptions(double stepSize, bool tolDefined, double tolerance, bool start) {
-  rungekutta::getOptions().timeStep = stepSize;
-  if(!tolDefined){
-    rungekutta::getOptions().tolerance = tolerance;
+  // check if it is start() for IDA
+  if(!start){
+    rungekutta::getOptions().timeStep = stepSize;
+    if(!tolDefined){
+      rungekutta::getOptions().tolerance = tolerance;
+    }
   }
 }
 

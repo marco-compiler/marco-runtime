@@ -68,7 +68,11 @@ bool EulerForward::doStep(double *time, double *timeStep) {
 }
 
 void EulerForward::updateOptions(double stepSize, bool tolDefined, double tolerance, bool start) {
-  eulerforward::getOptions().timeStep = stepSize;
+  // check if it is start() for IDA
+  if(!start){
+    eulerforward::getOptions().timeStep = stepSize;
+  }
+  
 }
 } // namespace marco::runtime
 
