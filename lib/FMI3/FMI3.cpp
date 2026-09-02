@@ -65,11 +65,13 @@ fmi3Status setFloatVariable(const fmi3ValueReference valueReferences[],
         }
         if(fmuIns->state == StateMode::instantiated){
             if(hasStart(vr)){
-                fmuIns->changed.push_back(vr);
+                fmuIns->changed.insert(vr);
             }else{
                 // cannot set start value
                 return fmi3Error;
             }
+        }else if(fmuIns->state == StateMode::initializationMode){
+            fmuIns->changed.insert(vr);
         }
     }
     if(offset == nValues){
@@ -174,11 +176,13 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
                     fmi3ValueReference vr = valueReferences[i];
                     if(fmuIns->state == StateMode::instantiated){
                         if(hasStart(vr)){
-                            fmuIns->changed.push_back(vr);
+                            fmuIns->changed.insert(vr);
                         }else{
                             // cannot set start value
                             return fmi3Error;
                         }
+                    }else if(fmuIns->state == StateMode::initializationMode){
+                        fmuIns->changed.insert(vr);
                     }
                     if(setIntegerVariableValue(vr, &temp[offset], &temp[offset], 0, getVariableSize(vr), 1)){
                         offset += getVariableSize(vr);
@@ -197,21 +201,20 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
                     fmi3ValueReference vr = valueReferences[i];
                     if(fmuIns->state == StateMode::instantiated){
                         if(hasStart(vr)){
-                            fmuIns->changed.push_back(vr);
+                            fmuIns->changed.insert(vr);
                         }else{
                             free(temp);
                             // cannot set start value
                             return fmi3Error;
                         }
+                    }else if(fmuIns->state == StateMode::initializationMode){
+                        fmuIns->changed.insert(vr);
                     }
                     if(setIntegerVariableValue(vr, &temp[offset], &temp[offset], 0, getVariableSize(vr), 1)){
                         offset += getVariableSize(vr);
                     }else{
                         free(temp);
                         return fmi3Error;
-                    }
-                    if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
-                        fmuIns->changed.push_back(vr);
                     }
                 }
             }else{
@@ -225,19 +228,18 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
             fmi3ValueReference vr = valueReferences[i];
             if(fmuIns->state == StateMode::instantiated){
                 if(hasStart(vr)){
-                    fmuIns->changed.push_back(vr);
+                    fmuIns->changed.insert(vr);
                 }else{
                     // cannot set start value
                     return fmi3Error;
                 }
+            }else if(fmuIns->state == StateMode::initializationMode){
+                fmuIns->changed.insert(vr);
             }
             if(setIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
                 offset += getVariableSize(vr);
             }else{
                 return fmi3Error;
-            }
-            if(fmuIns->state == StateMode::instantiated && hasStart(vr)){
-                fmuIns->changed.push_back(vr);
             }
         }
     }
@@ -285,11 +287,13 @@ fmi3Status setBooleanVariable(const fmi3ValueReference valueReferences[],
 
         if(fmuIns->state == StateMode::instantiated){
             if(hasStart(vr)){
-                fmuIns->changed.push_back(vr);
+                fmuIns->changed.insert(vr);
             }else {
                 // variable has not start value
                 return fmi3Error;
             }
+        }else if(fmuIns->state == StateMode::initializationMode){
+            fmuIns->changed.insert(vr);
         }
         if(setBooleanVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -355,13 +359,16 @@ namespace marco::fmi3{
     FMUInstance::~FMUInstance(){
         // free the instanceName created by strdup
         if(createdName){
+            logMsg(fmi3Warning, "", "Free createdName");
             free(const_cast<char*>(instanceName));
         }
         // delete the fmuState if exists
         if(fmuState){
+            logMsg(fmi3Warning, "", "Free fmuState");
             delete(fmuState);
         }
         if(solver){
+            logMsg(fmi3Warning, "", "Free solver");
             delete(solver);
         }
         getFMUInfo().numFMUInstances--;
@@ -418,7 +425,7 @@ namespace marco::fmi3{
             updateVariables(0);
         }else{
             // update using the single vr
-            updateVariables(changed[0]);
+            updateVariables(*changed.begin());
         }
         
         changed.clear();
@@ -657,7 +664,7 @@ fmi3Status fmi3Reset(fmi3Instance instance){
         icModelBegin();
         static_cast<FMUInstance *>(instance)->icEnd = false;
         solveICModel();
-        //icModelEnd();
+        ((FMUInstance*)instance)->changed.clear();
         ((FMUInstance*)instance)->state = StateMode::instantiated;
     }
     return fmi3OK;     
@@ -1200,6 +1207,15 @@ fmi3Status fmi3ExitConfigurationMode (fmi3Instance instance){
 // FMI3Functions: NOT IMPLEMENTED
 //===---------------------------------------------------------------------===//
 
+// TODO: Get Output Derivatives Not Supported
+fmi3Status fmi3GetOutputDerivatives (fmi3Instance instance,
+                                                const fmi3ValueReference valueReferences[],
+                                                size_t nValueReferences,
+                                                const fmi3Int32 orders[],
+                                                fmi3Float64 values[],
+                                                size_t nValues) {
+    return fmi3Error;
+}
 
 // TODO: Event Mode Not Supported
 fmi3Status fmi3EnterEventMode (fmi3Instance instance) {

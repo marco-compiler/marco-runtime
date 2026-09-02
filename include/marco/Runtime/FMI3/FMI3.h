@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <vector>
+#include <set>
 #include <map>
 
 namespace marco::fmi3 {
@@ -63,11 +64,11 @@ typedef enum {
 } StateMode;
 
 class FMUInstance {
-    fmi3String instanceName;
-    fmi3String instantiationToken;
-    fmi3InstanceEnvironment instanceEnv;
-    fmi3LogMessageCallback instanceLogger;
-    FMUState* fmuState;
+    fmi3String instanceName{nullptr};
+    fmi3String instantiationToken{nullptr};
+    fmi3InstanceEnvironment instanceEnv{nullptr};
+    fmi3LogMessageCallback instanceLogger{nullptr};
+    FMUState* fmuState{nullptr};
 public:
     static FMUInfo &getFMUInfo();
     FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3LogMessageCallback logger, fmi3Boolean log);
@@ -82,8 +83,8 @@ private:
 public:
     StateMode state;
     fmi3Boolean logOn;
-    Solver* solver;
-    std::vector<fmi3ValueReference> changed;
+    Solver* solver{nullptr};
+    std::set<fmi3ValueReference> changed;
     bool icEnd = true;
     bool dynEnd = true;
 };
