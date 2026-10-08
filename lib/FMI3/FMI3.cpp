@@ -1,6 +1,7 @@
 #include "marco/Runtime/FMI3/FMI3.h"
 #include <string.h>
 #include <memory>
+#include <cstring>
 
 using namespace ::marco::fmi3;
 
@@ -56,22 +57,24 @@ fmi3Status setFloatVariable(const fmi3ValueReference valueReferences[],
                                       const T values[],
                                       size_t nValues, FMUInstance *fmuIns){
     size_t offset = 0;
+    
+    if(fmuIns->state != StateMode::instantiated && fmuIns->state != StateMode::initializationMode) return fmi3Error;
+    
     for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
-        if(setFloatVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
-            offset += getVariableSize(vr);
-        }else{
-            return fmi3Error;
-        }
-        if(fmuIns->state == StateMode::instantiated){
+        
+        if(fmuIns->state == StateMode::instantiated || fmuIns->state == StateMode::initializationMode){
             if(hasStart(vr)){
-                fmuIns->changed.insert(vr);
+                fmuIns->changeVariable(vr);
             }else{
                 // cannot set start value
                 return fmi3Error;
             }
-        }else if(fmuIns->state == StateMode::initializationMode){
-            fmuIns->changed.insert(vr);
+        }
+        if(setFloatVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
+            offset += getVariableSize(vr);
+        }else{
+            return fmi3Error;
         }
     }
     if(offset == nValues){
@@ -164,6 +167,9 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
                                       const T values[],
                                       size_t nValues, FMUInstance *fmuIns){
     size_t offset = 0;
+
+    if(fmuIns->state != StateMode::instantiated && fmuIns->state != StateMode::initializationMode) return fmi3Error;
+    
     if(FMUInstance::getFMUInfo().integerBitWidth/8 != sizeof(values[0])){
         if(FMUInstance::getFMUInfo().integerBitWidth/8 > sizeof(values[0])) {
             void* valuesAddr = allocateIntegerBuffer(nValues);
@@ -174,15 +180,13 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
                 }
                 for(size_t i = 0; i < nValueReferences; i++){
                     fmi3ValueReference vr = valueReferences[i];
-                    if(fmuIns->state == StateMode::instantiated){
+                    if(fmuIns->state == StateMode::instantiated || fmuIns->state == StateMode::initializationMode){
                         if(hasStart(vr)){
-                            fmuIns->changed.insert(vr);
+                            fmuIns->changeVariable(vr);
                         }else{
                             // cannot set start value
                             return fmi3Error;
                         }
-                    }else if(fmuIns->state == StateMode::initializationMode){
-                        fmuIns->changed.insert(vr);
                     }
                     if(setIntegerVariableValue(vr, &temp[offset], &temp[offset], 0, getVariableSize(vr), 1)){
                         offset += getVariableSize(vr);
@@ -199,16 +203,14 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
                 }
                 for(size_t i = 0; i < nValueReferences; i++){
                     fmi3ValueReference vr = valueReferences[i];
-                    if(fmuIns->state == StateMode::instantiated){
+                    if(fmuIns->state == StateMode::instantiated || fmuIns->state == StateMode::initializationMode){
                         if(hasStart(vr)){
-                            fmuIns->changed.insert(vr);
+                            fmuIns->changeVariable(vr);
                         }else{
                             free(temp);
                             // cannot set start value
                             return fmi3Error;
                         }
-                    }else if(fmuIns->state == StateMode::initializationMode){
-                        fmuIns->changed.insert(vr);
                     }
                     if(setIntegerVariableValue(vr, &temp[offset], &temp[offset], 0, getVariableSize(vr), 1)){
                         offset += getVariableSize(vr);
@@ -226,15 +228,13 @@ fmi3Status setIntegerVariable(const fmi3ValueReference valueReferences[],
     } else {
         for(size_t i = 0; i < nValueReferences; i++){
             fmi3ValueReference vr = valueReferences[i];
-            if(fmuIns->state == StateMode::instantiated){
+            if(fmuIns->state == StateMode::instantiated || fmuIns->state == StateMode::initializationMode){
                 if(hasStart(vr)){
-                    fmuIns->changed.insert(vr);
+                    fmuIns->changeVariable(vr);
                 }else{
                     // cannot set start value
                     return fmi3Error;
                 }
-            }else if(fmuIns->state == StateMode::initializationMode){
-                fmuIns->changed.insert(vr);
             }
             if(setIntegerVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
                 offset += getVariableSize(vr);
@@ -282,18 +282,19 @@ fmi3Status setBooleanVariable(const fmi3ValueReference valueReferences[],
                                       const bool values[],
                                       size_t nValues, FMUInstance *fmuIns){
     size_t offset = 0;
+    
+    if(fmuIns->state != StateMode::instantiated && fmuIns->state != StateMode::initializationMode) return fmi3Error;
+
     for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
 
-        if(fmuIns->state == StateMode::instantiated){
+        if(fmuIns->state == StateMode::instantiated || fmuIns->state == StateMode::initializationMode){
             if(hasStart(vr)){
-                fmuIns->changed.insert(vr);
-            }else {
-                // variable has not start value
+                fmuIns->changeVariable(vr);
+            }else{
+                // cannot set start value
                 return fmi3Error;
             }
-        }else if(fmuIns->state == StateMode::initializationMode){
-            fmuIns->changed.insert(vr);
         }
         if(setBooleanVariableValue(vr, &values[offset], &values[offset], 0, getVariableSize(vr), 1)){
             offset += getVariableSize(vr);
@@ -328,6 +329,7 @@ namespace marco::fmi3{
                 getFMUInfo().initialized = true;
                 getFMUInfo().realBitWidth = getRealBitWidth();
                 getFMUInfo().integerBitWidth = getIntegerBitWidth();
+                getFMUInfo().totalNumOfVariables = getNumOfVariables()+1;
                 getFMUInfo().floats.resize(getTotalNumOfFloatVariable());
                 getFMUInfo().ints.resize(getTotalNumOfIntegerVariable());
                 getFMUInfo().bools.resize(getTotalNumOfBooleanVariable());
@@ -353,6 +355,10 @@ namespace marco::fmi3{
             instanceName = strdup(new_name.c_str());
             createdName = true;
         }
+        // set changed size
+        changed = std::make_unique<bool[]>(getFMUInfo().totalNumOfVariables);
+        // initialize changed to false
+        std::memset(changed.get(), 0, getFMUInfo().totalNumOfVariables);
         getFMUInfo().numFMUInstances++;
     }
 
@@ -373,62 +379,20 @@ namespace marco::fmi3{
         }
         getFMUInfo().numFMUInstances--;
     }
-    /*
-    void FMUInstance::saveChanges(){
-        if(changed.empty()) return;
-
-        fmuState = new FMUState();
-        // init the sizes of the vectors in the FMUState
-        std::vector<fmi3ValueReference> floats, ints, bools;
-        size_t floatSize = 0, intSize = 0, boolSize = 0;
-        for(auto vr : changed){
-            if(isFloatVariable(vr)){
-                floats.push_back(vr);
-                floatSize += getVariableSize(vr);
-            }else if(isIntegerVariable(vr)){
-                ints.push_back(vr);
-                intSize += getVariableSize(vr);
-            }else if(isBooleanVariable(vr)){
-                bools.push_back(vr);
-                boolSize += getVariableSize(vr);
-            }
-        }
-        fmuState->init(floats.size(), floatSize,
-            ints.size(), intSize, bools.size(), boolSize);
-        // load the changes from global variable
-        fmuState->loadState(floats, ints, bools);
-    }
 
     void FMUInstance::updateChanges(){
-        if(changed.empty()) return;
-
-        std::vector<fmi3ValueReference> floats, ints, bools;
-        for(auto vr : changed){
-            if(isFloatVariable(vr)){
-                floats.push_back(vr);
-            }else if(isIntegerVariable(vr)){
-                ints.push_back(vr);
-            }else if(isBooleanVariable(vr)){
-                bools.push_back(vr);
-            }
+        if(isChanged) {
+            updateVariables(changed.get(), changed.get(), 0, getFMUInfo().totalNumOfVariables, 1);
+            // reset changed
+            std::memset(changed.get(), 0, getFMUInfo().totalNumOfVariables);
+            isChanged = false;
+            
         }
-        // overwrite the changes on the global variables
-        fmuState->saveState(floats, ints, bools);
-        delete(fmuState);
     }
-    */
 
-    void FMUInstance::updateChanges(){
-        if(changed.empty()) return;
-        
-        if(changed.size() > 1){ // if changed more than one -> run all the init functions with dependencies
-            updateVariables(0);
-        }else{
-            // update using the single vr
-            updateVariables(*changed.begin());
-        }
-        
-        changed.clear();
+    void FMUInstance::changeVariable(fmi3ValueReference vr) {
+        isChanged = true;
+        changed[vr] = true;
     }
 
     void FMUInstance::logMsg(fmi3Status status, fmi3String category, fmi3String msg){
@@ -443,14 +407,28 @@ namespace marco::fmi3{
     void FMUInstance::errorMsg(fmi3String functionName, fmi3String msg){
         std::string err_msg = std::string(functionName) + ": " + std::string(msg);
         logMsg(fmi3Error, "", err_msg.c_str());
+        terminate();
     }
 
     // Function Failure
     void FMUInstance::functionErrMsg(fmi3String msg){
         std::string err_msg = std::string(msg) + " failed";
         logMsg(fmi3Error, "", err_msg.c_str());
+        terminate();
     }
 
+    // Terminate
+    void FMUInstance::terminate(){
+        state = StateMode::terminated;
+        if(!icEnd){
+            icModelEnd();
+            icEnd = true;
+        }
+        if(!dynEnd){
+            dynamicModelEnd();
+            dynEnd = true;
+        }
+    }
 }
 
 //===---------------------------------------------------------------------===//
@@ -663,8 +641,9 @@ fmi3Status fmi3Reset(fmi3Instance instance){
         setTime(0);
         icModelBegin();
         static_cast<FMUInstance *>(instance)->icEnd = false;
+        static_cast<FMUInstance *>(instance)->dynEnd = false;
         solveICModel();
-        ((FMUInstance*)instance)->changed.clear();
+        std::memset(((FMUInstance*)instance)->changed.get(), 0, FMUInstance::getFMUInfo().totalNumOfVariables);
         ((FMUInstance*)instance)->state = StateMode::instantiated;
     }
     return fmi3OK;     
@@ -1085,7 +1064,7 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
     if(stopTimeDefined){
         // StopTime cannot be before StartTime
         if(stopTime<startTime){
-            fmuIns->state = StateMode::terminated;
+            fmuIns->terminate();
             return fmi3Error;
         }
     }
@@ -1111,15 +1090,7 @@ fmi3Status fmi3ExitInitializationMode (fmi3Instance instance) {
 
 fmi3Status fmi3Terminate (fmi3Instance instance) {
     FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
-    fmuIns->state = StateMode::terminated;
-    if(fmuIns->icEnd){
-        icModelEnd();
-        fmuIns->icEnd = true;
-    }
-    if(fmuIns->dynEnd){
-        dynamicModelEnd();
-        fmuIns->dynEnd = true;
-    }
+    fmuIns->terminate();
     return fmi3OK;
 }
 

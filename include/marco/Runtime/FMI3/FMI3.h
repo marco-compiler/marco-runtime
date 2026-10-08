@@ -44,6 +44,7 @@ struct FMUInfo {
     size_t numFMUInstances = 0;
     size_t realBitWidth = 0;
     size_t integerBitWidth = 0;
+    size_t totalNumOfVariables = 0;
     std::vector<fmi3ValueReference> floats;
     std::vector<fmi3ValueReference> ints;
     std::vector<fmi3ValueReference> bools;
@@ -73,9 +74,11 @@ public:
     static FMUInfo &getFMUInfo();
     FMUInstance(fmi3String name, fmi3String token, fmi3InstanceEnvironment env, fmi3LogMessageCallback logger, fmi3Boolean log);
     void updateChanges();
+    void changeVariable(fmi3ValueReference vr);
     void logMsg(fmi3Status status, fmi3String category, fmi3String msg);
     void errorMsg(fmi3String functionName, fmi3String msg);
     void functionErrMsg(fmi3String msg);
+    void terminate();
     ~FMUInstance();
 private:
     // if the instanceName is created by strdup
@@ -84,7 +87,9 @@ public:
     StateMode state;
     fmi3Boolean logOn;
     Solver* solver{nullptr};
-    std::set<fmi3ValueReference> changed;
+    std::unique_ptr<bool[]> changed;
+    fmi3Boolean isChanged = false;
+    // std::set<fmi3ValueReference> changed;
     bool icEnd = true;
     bool dynEnd = true;
 };
@@ -220,9 +225,8 @@ void dynamicModelBegin();
 /// Callback function for the end of the 'main' model processing.
 void dynamicModelEnd();
 
-/// update the dependent variables after a change of variable vr
-void updateVariables(int64_t vr);
-
+/// update the dependent variables after a change
+void updateVariables(const bool* allocated, const bool* aligned, size_t offset, size_t size, size_t stride);
 }
 
 #endif // MARCO_RUNTIME_FMI3_FMI3_H
