@@ -198,6 +198,9 @@ bool isBooleanVariable(int64_t vr);
 /// Check if the variable has start value
 bool hasStart(int64_t vr);
 
+/// Check if the variable is an Input
+bool isInput(int64_t vr);
+
 /// Given the index of a variable, get the index of its derivative, if any.
 /// If the variable has no derivative, the value -1 is returned.
 int64_t getDerivative(int64_t var);
