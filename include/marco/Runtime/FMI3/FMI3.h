@@ -13,11 +13,32 @@
 #include <map>
 
 namespace marco::fmi3 {
+class FMUInstance; 
+
+typedef enum {
+    instantiated,
+    initializationMode,
+    configurationMode,
+    reConfigurationMode,
+    stepMode,
+    terminated
+} StateMode;
+
+
 struct SavedBool {
     fmi3Boolean value;
 };
+
 class FMUState {
     fmi3Float64 time;
+    // FMUInstance
+    StateMode state;
+    std::unique_ptr<bool[]> changed;
+    fmi3Boolean isChanged;
+    bool icEnd;
+    bool dynEnd;
+
+    // Variables
     std::vector<fmi3Float64*> float_ptrs;
     std::vector<size_t> float_sizes;
     std::vector<fmi3Float64> float_values;
@@ -29,8 +50,8 @@ class FMUState {
     std::vector<SavedBool> bool_values;
 public:
     void init(size_t num_floats, size_t float_size, size_t num_ints, size_t int_size, size_t num_bools, size_t bool_size);
-    bool getState();
-    bool setState();
+    bool getState(FMUInstance* instance);
+    bool setState(FMUInstance* instance);
     bool loadState(const std::vector<fmi3ValueReference> &floats, const std::vector<fmi3ValueReference> &ints, const std::vector<fmi3ValueReference> &bools);
     bool saveState(const std::vector<fmi3ValueReference> &floats, const std::vector<fmi3ValueReference> &ints, const std::vector<fmi3ValueReference> &bools);
 
@@ -54,15 +75,6 @@ struct FMUInfo {
 }
 
 namespace marco::fmi3 {
-
-typedef enum {
-    instantiated,
-    initializationMode,
-    configurationMode,
-    reConfigurationMode,
-    stepMode,
-    terminated
-} StateMode;
 
 class FMUInstance {
     fmi3String instanceName{nullptr};

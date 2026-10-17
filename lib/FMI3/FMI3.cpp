@@ -458,6 +458,7 @@ namespace marco::fmi3{
             dynamicModelEnd();
             dynEnd = true;
         }
+        logMsg(fmi3OK, "", "Instance terminated");
     }
 }
 
@@ -488,62 +489,25 @@ namespace marco::fmi3{
         }
     }
 
-    bool FMUState::getState() {
+    bool FMUState::getState(FMUInstance* instance) {
         time = getTime();
+        std::copy_n(instance->changed.get(), FMUInstance::getFMUInfo().totalNumOfVariables, changed.get());
+        state = instance->state;
+        isChanged = instance->isChanged;
+        icEnd = instance->icEnd;
+        dynEnd = instance->dynEnd;
         loadState(FMUInstance::getFMUInfo().floats, FMUInstance::getFMUInfo().ints, FMUInstance::getFMUInfo().bools);
-        // size_t float_off = 0;
-        // int i = 0;
-        // for(fmi3ValueReference vr : FMUInstance::getFMUInfo().floats){
-        //     size_t size = getVariableSize(vr);
-        //     float_sizes.push_back(size);
-        //     getFloatVariableValue(vr, float_ptrs[i], float_ptrs[i], 0, size, 1);
-        //     float_off += size;
-        //     float_ptrs.push_back(&float_values[float_off]);
-        //     i++;
-        // }
-        // size_t int_off = 0;
-        // i = 0;
-        // for(fmi3ValueReference vr : FMUInstance::getFMUInfo().ints){
-        //     size_t size = getVariableSize(vr);
-        //     int_sizes.push_back(size);
-        //     getIntegerVariableValue(vr, int_ptrs[i], int_ptrs[i], 0, size, 1);
-        //     int_off += size;
-        //     int_ptrs.push_back(&int_values[int_off]);
-        //     i++;
-        // }
-        // size_t bool_off = 0;
-        // i = 0;
-        // for(fmi3ValueReference vr : FMUInstance::getFMUInfo().bools){
-        //     size_t size = getVariableSize(vr);
-        //     bool_sizes.push_back(size);
-        //     getBooleanVariableValue(vr, bool_ptrs[i], bool_ptrs[i], 0, size, 1);
-        //     bool_off += size;
-        //     bool_ptrs.push_back(&bool_values[bool_off].value);
-        //     i++;
-        // }
         return true;
     }
     
-    bool FMUState::setState() {
+    bool FMUState::setState(FMUInstance* instance) {
         setTime(time);
+        std::copy_n(changed.get(), FMUInstance::getFMUInfo().totalNumOfVariables, instance->changed.get());
+        instance->state = state;
+        instance->isChanged = isChanged;
+        instance->icEnd = icEnd;
+        instance->dynEnd = dynEnd;
         saveState(FMUInstance::getFMUInfo().floats, FMUInstance::getFMUInfo().ints, FMUInstance::getFMUInfo().bools);
-        /*
-        int i = 0;
-        for(fmi3ValueReference vr : FMUInstance::getFMUInfo().floats){
-            setFloatVariableValue(vr, float_ptrs[i], float_ptrs[i], 0, float_sizes[i], 1);
-            i++;
-        }
-        i = 0;
-        for(fmi3ValueReference vr : FMUInstance::getFMUInfo().ints){
-            setIntegerVariableValue(vr, int_ptrs[i], int_ptrs[i], 0, int_sizes[i], 1);
-            i++;
-        }
-        i = 0;
-        for(fmi3ValueReference vr : FMUInstance::getFMUInfo().bools){
-            getBooleanVariableValue(vr, bool_ptrs[i], bool_ptrs[i], 0, bool_sizes[i], 1);
-            i++;
-        }
-        */
         return true;
     }
 
@@ -629,15 +593,13 @@ fmi3Instance fmi3InstantiateCoSimulation(fmi3String                     instance
             FMUInstance* instance = new FMUInstance(getModelName(), instantiationToken, instanceEnvironment, logMessage, loggingOn);
             // instantiate FMU
             init();
-            logMessage(instanceEnvironment, fmi3OK, "", "Init OK");
             icModelBegin();
             // icModel need end
             instance->icEnd = false;
-            logMessage(instanceEnvironment, fmi3OK, "", "IC Model OK");
             solveICModel();
-            logMessage(instanceEnvironment, fmi3OK, "", "IC Solved OK");
             //icModelEnd();
             instance->state = StateMode::instantiated;
+            logMessage(instanceEnvironment, fmi3OK, "", "FMU instantiated");
             return (fmi3Instance) instance;
         //}
     }
@@ -675,6 +637,7 @@ fmi3Status fmi3Reset(fmi3Instance instance){
         solveICModel();
         std::memset(((FMUInstance*)instance)->changed.get(), 0, FMUInstance::getFMUInfo().totalNumOfVariables);
         ((FMUInstance*)instance)->state = StateMode::instantiated;
+        static_cast<FMUInstance *>(instance)->logMsg(fmi3OK, "", "Instance reset");
     }
     return fmi3OK;     
 }
@@ -690,7 +653,8 @@ fmi3Status fmi3GetFMUState(fmi3Instance instance, fmi3FMUState* FMUState){
         state->init(getTotalNumOfFloatVariable(), getTotalSizeOfFloatVariable(),
             getTotalNumOfIntegerVariable(), getTotalSizeOfIntegerVariable(), getTotalNumOfBooleanVariable(), getTotalSizeOfBooleanVariable()
         );
-        state->getState();
+        FMUInstance* ins = static_cast<FMUInstance *>(instance);
+        state->getState(ins);
         *FMUState = (fmi3FMUState)state;
         return fmi3OK;
     }
@@ -701,8 +665,9 @@ fmi3Status fmi3SetFMUState (fmi3Instance instance, fmi3FMUState FMUState){
         return fmi3Error;
     }
     if(FMUState){
+        marco::fmi3::FMUInstance* ins = static_cast<marco::fmi3::FMUInstance*>(instance);
         marco::fmi3::FMUState* state = static_cast<marco::fmi3::FMUState*>(FMUState);
-        state->setState();
+        state->setState(ins);
     }
     return fmi3OK;
 }
@@ -1091,6 +1056,10 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
 
     fmuIns->solver = new Solver();
     fmuIns->solver->simulationInfo.startTime = startTime;
+    setTime(startTime);
+    if(startTime != 0) {
+        fmuIns->changeVariable(0);
+    }
     if(stopTimeDefined){
         // StopTime cannot be before StartTime
         if(stopTime<startTime){
@@ -1109,8 +1078,6 @@ fmi3Status fmi3ExitInitializationMode (fmi3Instance instance) {
     fmuIns->updateChanges();
     icModelEnd();
     fmuIns->icEnd = true;
-    // startTime set at ExitInitializationMode
-    setTime(fmuIns->solver->simulationInfo.startTime);
     
     fmuIns->state = StateMode::stepMode;
     std::string msg = "Step Done, current time = " + std::to_string(getTime());
