@@ -8,7 +8,8 @@ namespace marco::fmi3 {
 
 struct FMUSimulationInfo {
   double startTime{0};
-  double stopTime{-1};
+  bool stopTimeDefined{false};
+  double stopTime{0};
   bool started{false};
   bool tolDefined{false};
   double tolerance;

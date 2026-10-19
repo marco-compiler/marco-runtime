@@ -360,9 +360,9 @@ namespace marco::fmi3{
                 getFMUInfo().realBitWidth = getRealBitWidth();
                 getFMUInfo().integerBitWidth = getIntegerBitWidth();
                 getFMUInfo().totalNumOfVariables = getNumOfVariables()+1;
-                getFMUInfo().floats.resize(getTotalNumOfFloatVariable());
-                getFMUInfo().ints.resize(getTotalNumOfIntegerVariable());
-                getFMUInfo().bools.resize(getTotalNumOfBooleanVariable());
+                getFMUInfo().floats.reserve(getTotalNumOfFloatVariable());
+                getFMUInfo().ints.reserve(getTotalNumOfIntegerVariable());
+                getFMUInfo().bools.reserve(getTotalNumOfBooleanVariable());
                 size_t floatIndex = 0, intIndex = 0, boolIndex = 0;
                 for(fmi3ValueReference vr = 1; vr <= getNumOfVariables(); vr++ ){
                     if(isFloatVariable(vr)){
@@ -487,6 +487,7 @@ namespace marco::fmi3{
             bool_values.resize(bool_size);
             bool_ptrs[0] = &bool_values[0].value;
         }
+        changed = std::make_unique<bool[]>((getNumOfVariables()+1));
     }
 
     bool FMUState::getState(FMUInstance* instance) {
@@ -501,6 +502,11 @@ namespace marco::fmi3{
     }
     
     bool FMUState::setState(FMUInstance* instance) {
+        if(!icEnd && instance->icEnd) {
+            icModelBegin();
+        }else if(!dynEnd && instance->dynEnd) {
+            dynamicModelBegin();
+        }
         setTime(time);
         std::copy_n(changed.get(), FMUInstance::getFMUInfo().totalNumOfVariables, instance->changed.get());
         instance->state = state;
@@ -512,6 +518,7 @@ namespace marco::fmi3{
     }
 
     bool FMUState::loadState(const std::vector<fmi3ValueReference> &floats, const std::vector<fmi3ValueReference> &ints, const std::vector<fmi3ValueReference> &bools) {
+    
         size_t float_off = 0;
         int i = 0;
         for(fmi3ValueReference vr : floats){
@@ -633,7 +640,7 @@ fmi3Status fmi3Reset(fmi3Instance instance){
         setTime(0);
         icModelBegin();
         static_cast<FMUInstance *>(instance)->icEnd = false;
-        static_cast<FMUInstance *>(instance)->dynEnd = false;
+        static_cast<FMUInstance *>(instance)->dynEnd = true;
         solveICModel();
         std::memset(((FMUInstance*)instance)->changed.get(), 0, FMUInstance::getFMUInfo().totalNumOfVariables);
         ((FMUInstance*)instance)->state = StateMode::instantiated;
@@ -649,11 +656,13 @@ fmi3Status fmi3GetFMUState(fmi3Instance instance, fmi3FMUState* FMUState){
     if(!FMUState){
         return fmi3Error;
     }else{
+        
+        FMUInstance* ins = static_cast<FMUInstance *>(instance);
         marco::fmi3::FMUState* state = new marco::fmi3::FMUState();
         state->init(getTotalNumOfFloatVariable(), getTotalSizeOfFloatVariable(),
             getTotalNumOfIntegerVariable(), getTotalSizeOfIntegerVariable(), getTotalNumOfBooleanVariable(), getTotalSizeOfBooleanVariable()
         );
-        FMUInstance* ins = static_cast<FMUInstance *>(instance);
+
         state->getState(ins);
         *FMUState = (fmi3FMUState)state;
         return fmi3OK;
@@ -1050,9 +1059,7 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
         return fmi3Error;
     }
 
-    fmuIns->logMsg(fmi3OK, "", "ENTERED in INITIALIZATION");   
     fmuIns->updateChanges();
-    fmuIns->logMsg(fmi3OK, "", "SAVED");
 
     fmuIns->solver = new Solver();
     fmuIns->solver->simulationInfo.startTime = startTime;
@@ -1117,8 +1124,10 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
     }                                 
     
     if(communicationStepSize<=0){
+        fmuIns->errorMsg(__func__, "Negative communicationStepSize not allowed");
         return fmi3Error;
     }
+    
     fmuIns->solver->updateStepSize(communicationStepSize);
     if(!fmuIns->solver->simulationInfo.started){
         if(currentCommunicationPoint == fmuIns->solver->simulationInfo.startTime){
@@ -1129,14 +1138,14 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
             return fmi3Error;
         }
     }
+    
+    if(fmuIns->solver->simulationInfo.stopTimeDefined && currentCommunicationPoint+communicationStepSize > fmuIns->solver->simulationInfo.stopTime) {
+        fmuIns->errorMsg(__func__, "The requested communication step would exceed the defined stop time.");
+        return fmi3Error;
+    }
     fmuIns->solver->doStep(currentCommunicationPoint, communicationStepSize);
     // dynamicModelEnd();
-    // Simulation terminated      
-    if(fmuIns->solver->simulationInfo.stopTime!=-1 && getTime()>=fmuIns->solver->simulationInfo.stopTime){
-        *terminateSimulation = fmi3True;
-        dynamicModelEnd();
-        fmuIns->dynEnd = true;
-    }
+    // Simulation terminated
     std::string msg = "Step Done, current time = " + std::to_string(getTime());
     fmuIns->logMsg(fmi3OK, "", msg.c_str());
     return fmi3OK;                              

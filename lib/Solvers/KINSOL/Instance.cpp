@@ -527,7 +527,8 @@ bool KINSOLInstance::solve() {
   auto solveRetVal = KINSol(kinsolMemory, variablesVector, KIN_LINESEARCH,
                             variableScaleVector, residualScaleVector);
 
-  if (solveRetVal != KIN_SUCCESS) {
+  if (solveRetVal != KIN_SUCCESS &&
+    solveRetVal != KIN_INITIAL_GUESS_OK) {
     // TODO handle errors
     return false;
   }

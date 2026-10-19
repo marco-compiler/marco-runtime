@@ -20,6 +20,7 @@ void Solver::initialize(double startTime, bool stopDefined, double stopTime, boo
   simulationInfo.startTime = startTime;
   marco::runtime::simulation::getOptions().startTime = startTime;
   if(stopDefined){
+    simulationInfo.stopTimeDefined = true;
     simulationInfo.stopTime = stopTime;
     marco::runtime::simulation::getOptions().endTime = stopTime;
   }
