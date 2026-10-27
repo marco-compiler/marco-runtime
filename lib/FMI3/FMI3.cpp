@@ -11,6 +11,15 @@ bool FMI3(){
 
 namespace marco::fmi3{
 
+fmi3Status unsupported(fmi3Instance instance, fmi3String funcName) {
+    if(instance){
+        FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
+        fmuIns->errorMsg(funcName, "Not supported.");
+        fmuIns->terminate();
+    }
+    return fmi3Error;
+}
+
 void * allocateIntegerBuffer(size_t nValues){
     if(FMUInstance::getFMUInfo().integerBitWidth == 32) {
         size_t byteSize = nValues * sizeof(int32_t);
@@ -656,11 +665,11 @@ fmi3Status fmi3GetFMUState(fmi3Instance instance, fmi3FMUState* FMUState){
     if(!instance){
         return fmi3Error;
     }
+    FMUInstance* ins = static_cast<FMUInstance *>(instance);
     if(!FMUState){
+        ins->errorMsg(__func__, "Mismatch between start time and current communication point.");
         return fmi3Error;
     }else{
-        
-        FMUInstance* ins = static_cast<FMUInstance *>(instance);
         marco::fmi3::FMUState* state = new marco::fmi3::FMUState();
         state->init(getTotalNumOfFloatVariable(), getTotalSizeOfFloatVariable(),
             getTotalNumOfIntegerVariable(), getTotalSizeOfIntegerVariable(), getTotalNumOfBooleanVariable(), getTotalSizeOfBooleanVariable()
@@ -1138,6 +1147,7 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
             fmuIns->dynEnd = false;
             fmuIns->solver->start();
         }else {
+            fmuIns->errorMsg(__func__, "Mismatch between start time and current communication point.");
             return fmi3Error;
         }
     }
@@ -1168,6 +1178,7 @@ fmi3Status fmi3EnterConfigurationMode (fmi3Instance instance) {
         fmuIns->state = StateMode::reConfigurationMode;
         return fmi3OK;
     }
+    fmuIns->errorMsg(__func__, "Cannot enter Configuration mode.");
     return fmi3Error;
 }
 
@@ -1180,6 +1191,7 @@ fmi3Status fmi3ExitConfigurationMode (fmi3Instance instance){
         fmuIns->state = StateMode::stepMode;
         return fmi3OK;
     }
+    fmuIns->errorMsg(__func__, "Cannot exit Configuration mode.");
     return fmi3Error;
 }
 
@@ -1194,12 +1206,12 @@ fmi3Status fmi3GetOutputDerivatives (fmi3Instance instance,
                                                 const fmi3Int32 orders[],
                                                 fmi3Float64 values[],
                                                 size_t nValues) {
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 // TODO: Event Mode Not Supported
 fmi3Status fmi3EnterEventMode (fmi3Instance instance) {
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 // TODO: String type Not Supported
@@ -1208,14 +1220,14 @@ fmi3Status fmi3GetString (fmi3Instance instance,
                                       size_t nValueReferences,
                                       fmi3String values[],
                                       size_t nValues){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                  
 }
 fmi3Status fmi3SetString (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
                                       const fmi3String values[],
                                       size_t nValues){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                  
 }
 
 // TODO: Binary type Not Supported
@@ -1225,7 +1237,7 @@ fmi3Status fmi3GetBinary (fmi3Instance instance,
                                       size_t valueSizes[],
                                       fmi3Binary values[],
                                       size_t nValues){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                 
 }
 fmi3Status fmi3SetBinary (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
@@ -1233,7 +1245,7 @@ fmi3Status fmi3SetBinary (fmi3Instance instance,
                                       const size_t valueSizes[],
                                       const fmi3Binary values[],
                                       size_t nValues){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                   
 }
 
 // TODO: Clock Not Supported
@@ -1241,20 +1253,20 @@ fmi3Status fmi3GetClock  (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
                                       fmi3Clock values[]){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                  
 }
 fmi3Status fmi3SetClock (fmi3Instance instance,
                                       const fmi3ValueReference valueReferences[],
                                       size_t nValueReferences,
                                       const fmi3Clock values[]){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                   
 }
 fmi3Status fmi3GetIntervalDecimal (fmi3Instance instance,
                                               const fmi3ValueReference valueReferences[],
                                               size_t nValueReferences,
                                               fmi3Float64 intervals[],
                                               fmi3IntervalQualifier qualifiers[]){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                   
 }
 fmi3Status fmi3GetIntervalFraction (fmi3Instance instance,
                                                const fmi3ValueReference valueReferences[],
@@ -1262,49 +1274,49 @@ fmi3Status fmi3GetIntervalFraction (fmi3Instance instance,
                                                fmi3UInt64 counters[],
                                                fmi3UInt64 resolutions[],
                                                fmi3IntervalQualifier qualifiers[]){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                    
 }
 fmi3Status fmi3GetShiftDecimal (fmi3Instance instance,
                                            const fmi3ValueReference valueReferences[],
                                            size_t nValueReferences,
                                            fmi3Float64 shifts[]){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                   
 }
 fmi3Status fmi3GetShiftFraction (fmi3Instance instance,
                                             const fmi3ValueReference valueReferences[],
                                             size_t nValueReferences,
                                             fmi3UInt64 counters[],
                                             fmi3UInt64 resolutions[]){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                   
 }
 fmi3Status fmi3SetIntervalDecimal (fmi3Instance instance,
                                               const fmi3ValueReference valueReferences[],
                                               size_t nValueReferences,
                                               const fmi3Float64 intervals[]){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                   
 }
 fmi3Status fmi3SetIntervalFraction (fmi3Instance instance,
                                                const fmi3ValueReference valueReferences[],
                                                size_t nValueReferences,
                                                const fmi3UInt64 counters[],
                                                const fmi3UInt64 resolutions[]){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                    
 }
 fmi3Status fmi3SetShiftDecimal (fmi3Instance instance,
                                            const fmi3ValueReference valueReferences[],
                                            size_t nValueReferences,
                                            const fmi3Float64 shifts[]){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                    
 }
 fmi3Status fmi3SetShiftFraction (fmi3Instance instance,
                                             const fmi3ValueReference valueReferences[],
                                             size_t nValueReferences,
                                             const fmi3UInt64 counters[],
                                             const fmi3UInt64 resolutions[]){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                   
 }
 fmi3Status fmi3EvaluateDiscreteStates (fmi3Instance instance){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                    
 }
 fmi3Status fmi3UpdateDiscreteStates (fmi3Instance instance,
                                                 fmi3Boolean* discreteStatesNeedUpdate,
@@ -1313,26 +1325,26 @@ fmi3Status fmi3UpdateDiscreteStates (fmi3Instance instance,
                                                 fmi3Boolean* valuesOfContinuousStatesChanged,
                                                 fmi3Boolean* nextEventTimeDefined,
                                                 fmi3Float64* nextEventTime){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                   
 }
 
 // TODO: FMUState Serialization Not Supported
 fmi3Status fmi3SerializedFMUStateSize (fmi3Instance instance,
                                                   fmi3FMUState FMUState,
                                                   size_t* size){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                    
 }
 fmi3Status fmi3SerializeFMUState (fmi3Instance instance,
                                                   fmi3FMUState FMUState,
                                                   fmi3Byte serializedState[],
                                                   size_t size){
-    return fmi3Error;                                    
+    return unsupported(instance, __func__);                                    
 }
 fmi3Status fmi3DeserializeFMUState (fmi3Instance instance,
                                                   const fmi3Byte serializedState[],
                                                   size_t size,
                                                   fmi3FMUState* FMUState){
-    return fmi3Error;                                                   
+    return unsupported(instance, __func__);                                                 
 }
 
 
@@ -1341,7 +1353,7 @@ fmi3Status fmi3DeserializeFMUState (fmi3Instance instance,
 fmi3Status fmi3GetNumberOfVariableDependencies (fmi3Instance instance,
                                                            fmi3ValueReference valueReference,
                                                            size_t* nDependencies){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 fmi3Status fmi3GetVariableDependencies(fmi3Instance instance,
@@ -1351,7 +1363,7 @@ fmi3Status fmi3GetVariableDependencies(fmi3Instance instance,
                                                    size_t elementIndicesOfIndependents[],
                                                    fmi3DependencyKind dependencyKinds[],
                                                    size_t nDependencies){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 
@@ -1366,7 +1378,7 @@ fmi3Status fmi3GetDirectionalDerivative (fmi3Instance instance,
                                                     size_t nSeed,
                                                     fmi3Float64 sensitivity[],
                                                     size_t nSensitivity){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 fmi3Status fmi3GetAdjointDerivative (fmi3Instance instance,
@@ -1378,7 +1390,7 @@ fmi3Status fmi3GetAdjointDerivative (fmi3Instance instance,
                                                 size_t nSeed,
                                                 fmi3Float64 sensitivity[],
                                                 size_t nSensitivity){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 //===---------------------------------------------------------------------===//
@@ -1397,59 +1409,59 @@ fmi3Instance fmi3InstantiateModelExchange (
 
 
 fmi3Status fmi3EnterContinuousTimeMode (fmi3Instance instance){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 fmi3Status fmi3CompletedIntegratorStep (fmi3Instance instance,
                                                    fmi3Boolean  noSetFMUStatePriorToCurrentPoint,
                                                    fmi3Boolean* enterEventMode,
                                                    fmi3Boolean* terminateSimulation){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 fmi3Status fmi3SetTime (fmi3Instance instance, fmi3Float64 time) {
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 fmi3Status fmi3SetContinuousStates (fmi3Instance instance,
                                                const fmi3Float64 continuousStates[],
                                                size_t nContinuousStates){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 fmi3Status fmi3GetContinuousStateDerivatives (fmi3Instance instance,
                                                          fmi3Float64 derivatives[],
                                                          size_t nContinuousStates){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 
 fmi3Status fmi3GetEventIndicators (fmi3Instance instance,
                                               fmi3Float64 eventIndicators[],
                                               size_t nEventIndicators){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 fmi3Status fmi3GetContinuousStates (fmi3Instance instance,
                                                fmi3Float64 continuousStates[],
                                                size_t nContinuousStates){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 fmi3Status fmi3GetNominalsOfContinuousStates (fmi3Instance instance,
                                                          fmi3Float64 nominals[],
                                                          size_t nContinuousStates){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 fmi3Status fmi3GetNumberOfEventIndicators (fmi3Instance instance,
                                                       size_t* nEventIndicators){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 fmi3Status fmi3GetNumberOfContinuousStates (fmi3Instance instance,
                                                        size_t* nContinuousStates){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
 
 //===---------------------------------------------------------------------===//
@@ -1472,5 +1484,5 @@ fmi3Instance fmi3InstantiateScheduledExecution (
 fmi3Status fmi3ActivateModelPartition (fmi3Instance instance,
                                                   fmi3ValueReference clockReference,
                                                   fmi3Float64 activationTime){
-    return fmi3Error;
+    return unsupported(instance, __func__);
 }
