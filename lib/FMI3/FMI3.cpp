@@ -648,6 +648,7 @@ fmi3Status fmi3SetDebugLogging (fmi3Instance instance,
 
 fmi3Status fmi3Reset(fmi3Instance instance){
     if(instance){
+        static_cast<FMUInstance *>(instance)->terminate();
         init();
         setTime(0);
         icModelBegin();
@@ -1147,6 +1148,11 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
         return fmi3Error;
     }
     
+    if(fmuIns->solver->simulationInfo.stopTimeDefined && currentCommunicationPoint+communicationStepSize > fmuIns->solver->simulationInfo.stopTime) {
+        fmuIns->errorMsg(__func__, "The requested communication step would exceed the defined stop time.");
+        return fmi3Error;
+    }
+    
     fmuIns->solver->updateStepSize(communicationStepSize);
     if(!fmuIns->solver->simulationInfo.started){
         if(currentCommunicationPoint == fmuIns->solver->simulationInfo.startTime){
@@ -1157,11 +1163,6 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
             fmuIns->errorMsg(__func__, "Mismatch between start time and current communication point.");
             return fmi3Error;
         }
-    }
-    
-    if(fmuIns->solver->simulationInfo.stopTimeDefined && currentCommunicationPoint+communicationStepSize > fmuIns->solver->simulationInfo.stopTime) {
-        fmuIns->errorMsg(__func__, "The requested communication step would exceed the defined stop time.");
-        return fmi3Error;
     }
     fmuIns->solver->doStep(currentCommunicationPoint, communicationStepSize);
     // dynamicModelEnd();
