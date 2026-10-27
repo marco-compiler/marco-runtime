@@ -1090,18 +1090,25 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
     fmuIns->state = StateMode::initializationMode;
     return fmi3OK;
 }
-// TODO: Now using only euler forward solver
+
 fmi3Status fmi3ExitInitializationMode (fmi3Instance instance) {
+    if(!instance) return fmi3Error;
     
     FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
-    fmuIns->updateChanges();
-    icModelEnd();
-    fmuIns->icEnd = true;
+    if(fmuIns->state == StateMode::initializationMode) {
+        fmuIns->updateChanges();
+        icModelEnd();
+        fmuIns->icEnd = true;
+        
+        fmuIns->state = StateMode::stepMode;
+        std::string msg = "In Step Mode, current time = " + std::to_string(getTime());
+        fmuIns->logMsg(fmi3OK, "", msg.c_str());
+        return fmi3OK;
+    }else{
+        fmuIns->errorMsg(__func__, "Instance not in initialization mode");
+        return fmi3Error;
+    }
     
-    fmuIns->state = StateMode::stepMode;
-    std::string msg = "Step Done, current time = " + std::to_string(getTime());
-    fmuIns->logMsg(fmi3OK, "", msg.c_str());
-    return fmi3OK;
 }
 
 fmi3Status fmi3Terminate (fmi3Instance instance) {
