@@ -596,13 +596,8 @@ fmi3Instance fmi3InstantiateCoSimulation(fmi3String                     instance
     if(!strcmp(instantiationToken, getInstantiationToken())){
         logMessage(instanceEnvironment, fmi3OK, "", "InstanceTokens match");
         // Only one instance
-        //if(FMUInstance::getFMUInfo().numFMUInstances == 0){
+        if(FMUInstance::getFMUInfo().numFMUInstances == 0){
             FMUInstance* instance = new FMUInstance(getModelName(), instantiationToken, instanceEnvironment, logMessage, loggingOn);
-            if(FMUInstance::getFMUInfo().numFMUInstances > 1){
-                delete(instance);
-                logMessage(instanceEnvironment, fmi3Error, "", "Only one fmi3Instance per process.");
-                return nullptr;
-            }
             // instantiate FMU
             init();
             icModelBegin();
@@ -613,7 +608,10 @@ fmi3Instance fmi3InstantiateCoSimulation(fmi3String                     instance
             instance->state = StateMode::instantiated;
             logMessage(instanceEnvironment, fmi3OK, "", "FMU instantiated");
             return (fmi3Instance) instance;
-        //}
+        } else {
+            logMessage(instanceEnvironment, fmi3Error, "", "Only one fmi3Instance per process.");
+            return nullptr;
+        }
     }
     logMessage(instanceEnvironment, fmi3Error, "", "InstanceTokens did not match");
     return nullptr;
