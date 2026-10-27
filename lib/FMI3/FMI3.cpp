@@ -43,6 +43,11 @@ fmi3Status getFloatVariable(const fmi3ValueReference valueReferences[],
     size_t offset = 0;
     for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
+
+        if(offset > nValues || getVariableSize(vr) > nValues - offset){
+            return fmi3Error;
+        }
+
         if(fmuIns->state == StateMode::instantiated && !hasStart(vr) && !isInput(vr)){
             // cannot get start value
             return fmi3Error;
@@ -123,6 +128,9 @@ fmi3Status getIntegerVariable(const fmi3ValueReference valueReferences[],
                 int32_t* temp = static_cast<int32_t*>(valuesAddr);
                 for(size_t i = 0; i < nValueReferences; i++){
                     fmi3ValueReference vr = valueReferences[i];
+                    if(offset > nValues || getVariableSize(vr) > nValues - offset){
+                        return fmi3Error;
+                    }
                     if(fmuIns->state == StateMode::instantiated && !hasStart(vr) && !isInput(vr)){
                         // cannot get Start value
                         free(temp);
@@ -142,6 +150,9 @@ fmi3Status getIntegerVariable(const fmi3ValueReference valueReferences[],
                 int64_t* temp = static_cast<int64_t*>(valuesAddr);
                 for(size_t i = 0; i < nValueReferences; i++){
                     fmi3ValueReference vr = valueReferences[i];
+                    if(offset > nValues || getVariableSize(vr) > nValues - offset){
+                        return fmi3Error;
+                    }
                     if(fmuIns->state == StateMode::instantiated && !hasStart(vr) && !isInput(vr)){
                         // cannot get Start value
                         free(temp);
@@ -166,6 +177,9 @@ fmi3Status getIntegerVariable(const fmi3ValueReference valueReferences[],
     } else {
         for(size_t i = 0; i < nValueReferences; i++){
             fmi3ValueReference vr = valueReferences[i];
+            if(offset > nValues || getVariableSize(vr) > nValues - offset){
+                return fmi3Error;
+            }
             if(fmuIns->state == StateMode::instantiated && !hasStart(vr) && !isInput(vr)){
                 // cannot get Start value
                 return fmi3Error;
@@ -305,6 +319,9 @@ fmi3Status getBooleanVariable(const fmi3ValueReference valueReferences[],
     size_t offset = 0;
     for(size_t i = 0; i < nValueReferences; i++){
         fmi3ValueReference vr = valueReferences[i];
+        if(offset > nValues || getVariableSize(vr) > nValues - offset){
+            return fmi3Error;
+        }
         if(fmuIns->state == StateMode::instantiated && !hasStart(vr) && !isInput(vr)){
             // cannot get start value
             return fmi3Error;
