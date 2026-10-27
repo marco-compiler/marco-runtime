@@ -548,6 +548,11 @@ namespace marco::fmi3{
     }
     
     bool FMUState::setState(FMUInstance* instance) {
+        if (icEnd && !instance->icEnd){
+            icModelEnd();
+        }else if (dynEnd && !instance->dynEnd){
+            dynamicModelEnd();
+        }
         if(!icEnd && instance->icEnd) {
             icModelBegin();
         }else if(!dynEnd && instance->dynEnd) {
