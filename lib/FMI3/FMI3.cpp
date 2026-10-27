@@ -598,6 +598,11 @@ fmi3Instance fmi3InstantiateCoSimulation(fmi3String                     instance
         // Only one instance
         //if(FMUInstance::getFMUInfo().numFMUInstances == 0){
             FMUInstance* instance = new FMUInstance(getModelName(), instantiationToken, instanceEnvironment, logMessage, loggingOn);
+            if(FMUInstance::getFMUInfo().numFMUInstances > 1){
+                delete(instance);
+                logMessage(instanceEnvironment, fmi3Error, "", "Only one fmi3Instance per process.");
+                return nullptr;
+            }
             // instantiate FMU
             init();
             icModelBegin();
