@@ -435,6 +435,8 @@ namespace marco::fmi3{
         changed = std::make_unique<bool[]>(getFMUInfo().totalNumOfVariables);
         // initialize changed to false
         std::memset(changed.get(), 0, getFMUInfo().totalNumOfVariables);
+        // create solver
+        solver = new Solver();
         getFMUInfo().numFMUInstances++;
     }
 
@@ -543,6 +545,7 @@ namespace marco::fmi3{
         isChanged = instance->isChanged;
         icEnd = instance->icEnd;
         dynEnd = instance->dynEnd;
+        simulationInfo = instance->solver->simulationInfo;
         loadState(FMUInstance::getFMUInfo().floats, FMUInstance::getFMUInfo().ints, FMUInstance::getFMUInfo().bools);
         return true;
     }
@@ -564,6 +567,7 @@ namespace marco::fmi3{
         instance->isChanged = isChanged;
         instance->icEnd = icEnd;
         instance->dynEnd = dynEnd;
+        instance->solver->simulationInfo = simulationInfo;
         saveState(FMUInstance::getFMUInfo().floats, FMUInstance::getFMUInfo().ints, FMUInstance::getFMUInfo().bools);
         return true;
     }
@@ -710,7 +714,7 @@ fmi3Status fmi3GetFMUState(fmi3Instance instance, fmi3FMUState* FMUState){
     }
     FMUInstance* ins = static_cast<FMUInstance *>(instance);
     if(!FMUState){
-        ins->errorMsg(__func__, "Mismatch between start time and current communication point.");
+        ins->errorMsg(__func__, "Invalid FMU State.");
         return fmi3Error;
     }else{
         marco::fmi3::FMUState* state = new marco::fmi3::FMUState();
@@ -1116,7 +1120,6 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
 
     fmuIns->updateChanges();
 
-    fmuIns->solver = new Solver();
     fmuIns->solver->simulationInfo.startTime = startTime;
     setTime(startTime);
     if(startTime != 0) {

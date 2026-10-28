@@ -35,6 +35,7 @@ class FMUState {
     StateMode state;
     std::unique_ptr<bool[]> changed;
     fmi3Boolean isChanged;
+    FMUSimulationInfo simulationInfo;
     bool icEnd;
     bool dynEnd;
 
