@@ -74,6 +74,12 @@ void EulerForward::updateOptions(double stepSize, bool tolDefined, double tolera
   }
   
 }
+
+void EulerForward::updateVariables() {
+  // update variables after changes
+  updateNonStateVariables();
+}
+
 } // namespace marco::runtime
 
 namespace marco::runtime {

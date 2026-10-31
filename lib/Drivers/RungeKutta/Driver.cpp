@@ -114,6 +114,11 @@ void RungeKutta::updateOptions(double stepSize, bool tolDefined, double toleranc
   }
 }
 
+void RungeKutta::updateVariables() {
+  // Update variables after changes
+  updateNonStateVariables();
+}
+
 } // namespace marco::runtime
 
 namespace marco::runtime {

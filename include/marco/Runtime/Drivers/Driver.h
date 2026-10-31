@@ -22,6 +22,7 @@ public:
   virtual bool doStep(double *time, double *timeStep) = 0;
   
   virtual void updateOptions(double stepSize, bool tolDefined, double tolerance, bool start) = 0;
+  virtual void updateVariables() = 0;
 
 protected:
   Simulation *getSimulation();

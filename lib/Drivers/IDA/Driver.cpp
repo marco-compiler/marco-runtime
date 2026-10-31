@@ -86,6 +86,12 @@ void IDA::updateOptions(double stepSize, bool tolDefined, double tolerance, bool
   }
 }
 
+void IDA::updateVariables() {
+  // update variables after changes
+  updateNonIDAVariables();
+}
+
+
 } // namespace marco::runtime
 
 namespace marco::runtime {

@@ -16,6 +16,7 @@ public:
   bool doStep(double *time, double *timeStep) override;
   
   void updateOptions(double stepSize, bool tolDefined, double tolerance, bool start) override;
+  void updateVariables() override;
 };
 } // namespace marco::runtime
 

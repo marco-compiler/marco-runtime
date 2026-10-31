@@ -37,6 +37,11 @@ void Solver::updateStepSize(double stepSize){
   driver->updateOptions(stepSize, simulationInfo.tolDefined, simulationInfo.tolerance, false);
 }
 
+void Solver::updateVariables(){
+  driver->updateVariables();
+}
+
+
 void Solver::start(){
   simulationInfo.started = true;
   // For IDA's calcIC (run only once)

@@ -24,6 +24,8 @@ public:
 
   void updateStepSize(double stepSize);
 
+  void updateVariables();
+
   void start();
 
   bool doStep(double currentTime, double stepSize);

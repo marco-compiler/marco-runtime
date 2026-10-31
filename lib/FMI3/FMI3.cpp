@@ -79,6 +79,7 @@ fmi3Status setFloatVariable(const fmi3ValueReference valueReferences[],
                 fmi3ValueReference vr = valueReferences[i];
                 if(!isInput(vr)) return fmi3Error; 
             }
+            fmuIns->isChanged = true;
         } else {
             return fmi3Error;
         }
@@ -459,13 +460,12 @@ namespace marco::fmi3{
     }
 
     void FMUInstance::updateChanges(){
-        if(isChanged) {
+        if(isChanged && !icEnd) {
             updateVariables(changed.get(), changed.get(), 0, getFMUInfo().totalNumOfVariables, 1);
             // reset changed
             std::memset(changed.get(), 0, getFMUInfo().totalNumOfVariables);
-            isChanged = false;
-            
         }
+        isChanged = false;
     }
 
     void FMUInstance::changeVariable(fmi3ValueReference vr) {
@@ -1209,6 +1209,12 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
             return fmi3Error;
         }
     }
+
+    if(fmuIns->isChanged){
+        fmuIns->solver->updateVariables();
+        fmuIns->updateChanges();
+    }
+
     fmuIns->solver->doStep(currentCommunicationPoint, communicationStepSize);
     // dynamicModelEnd();
     // Simulation terminated
