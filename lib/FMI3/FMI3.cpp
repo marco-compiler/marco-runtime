@@ -553,7 +553,7 @@ namespace marco::fmi3{
     bool FMUState::setState(FMUInstance* instance) {
         if (icEnd && !instance->icEnd){
             icModelEnd();
-        }else if (dynEnd && !instance->dynEnd){
+        }else if (!instance->dynEnd){
             dynamicModelEnd();
         }
         if(!icEnd && instance->icEnd) {
@@ -569,6 +569,11 @@ namespace marco::fmi3{
         instance->dynEnd = dynEnd;
         instance->solver->simulationInfo = simulationInfo;
         saveState(FMUInstance::getFMUInfo().floats, FMUInstance::getFMUInfo().ints, FMUInstance::getFMUInfo().bools);
+        
+        if(!dynEnd) {
+            instance->solver->simulationInfo.startTime = getTime();
+            dynamicModelBegin();
+        }
         return true;
     }
 
