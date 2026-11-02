@@ -1164,9 +1164,15 @@ fmi3Status fmi3ExitInitializationMode (fmi3Instance instance) {
 }
 
 fmi3Status fmi3Terminate (fmi3Instance instance) {
+    if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance*>(instance);
-    fmuIns->terminate();
-    return fmi3OK;
+    if(fmuIns->state == StateMode::stepMode) {
+        fmuIns->terminate();
+        return fmi3OK;
+    }
+    fmuIns->errorMsg(__func__, "No simulation to be terminated");
+    return fmi3Error;
+    
 }
 
 //===---------------------------------------------------------------------===//
