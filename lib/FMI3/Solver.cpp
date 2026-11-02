@@ -25,16 +25,16 @@ void Solver::initialize(double startTime, bool stopDefined, double stopTime, boo
     marco::runtime::simulation::getOptions().endTime = stopTime;
   }
   // set tolDefined to false if need to define tolerance to the solver
-  simulationInfo.tolDefined = !tolDefined;
+  simulationInfo.tolDefined = tolDefined;
   if(tolDefined){
     simulationInfo.tolerance = tolValue;
   }
-  driver->updateOptions(0, simulationInfo.tolDefined, simulationInfo.tolerance, false);
-  simulationInfo.tolDefined = true;
+  driver->updateOptions(true, 0, !tolDefined, simulationInfo.tolerance, false);
+  simulationInfo.stepDefined = false;
 }
 
 void Solver::updateStepSize(double stepSize){
-  driver->updateOptions(stepSize, simulationInfo.tolDefined, simulationInfo.tolerance, false);
+  driver->updateOptions(simulationInfo.stepDefined, stepSize, true, simulationInfo.tolerance, false);
 }
 
 void Solver::updateVariables(){
@@ -42,15 +42,19 @@ void Solver::updateVariables(){
 }
 
 
-void Solver::start(){
-  simulationInfo.started = true;
+void Solver::start(double stepSize){
   // For IDA's calcIC (run only once)
-  driver->updateOptions(0, simulationInfo.tolDefined, simulationInfo.tolerance, true);
+  simulationInfo.firstStepSize = stepSize;
+  simulationInfo.stepDefined = true;
+  if(!simulationInfo.started){
+    driver->updateOptions(simulationInfo.stepDefined, 0, simulationInfo.tolDefined, simulationInfo.tolerance, true);
+    simulationInfo.started = true;
+  }
+  
 }
 
 bool Solver::doStep(double currentTime, double stepSize){
-  driver->doStep(&currentTime, &stepSize);
-  return true;
+  return (driver->doStep(&currentTime, &stepSize));
 }
 
 } // namespace marco::fmi3

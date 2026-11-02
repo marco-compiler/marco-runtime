@@ -56,6 +56,10 @@ int IDA::run() {
 
 
 bool IDA::doStep(double *time, double *timeStep) {
+  if(*timeStep != runtime::sundials::ida::getOptions().timeStep){
+    return false;
+  }
+
   // Compute the next values of the variables belonging to IDA.
   updateIDAVariables();
 
@@ -73,10 +77,12 @@ bool IDA::doStep(double *time, double *timeStep) {
   return true;
 }
 
-void IDA::updateOptions(double stepSize, bool tolDefined, double tolerance, bool start) {
+void IDA::updateOptions(bool stepDefined, double stepSize, bool tolDefined, double tolerance, bool start) {
   if(!start){
-    runtime::sundials::ida::getOptions().timeStep = stepSize;
-    runtime::sundials::ida::getOptions().equidistantTimeGrid = true;
+    if(!stepDefined){
+      runtime::sundials::ida::getOptions().timeStep = stepSize;
+      runtime::sundials::ida::getOptions().equidistantTimeGrid = true;
+    }
     if(!tolDefined){
       sundials::ida::getOptions().relativeTolerance = tolerance;
       sundials::ida::getOptions().absoluteTolerance = tolerance; 

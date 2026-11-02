@@ -104,7 +104,7 @@ bool RungeKutta::doStep(double *time, double *timeStep) {
   return true;
 }
 
-void RungeKutta::updateOptions(double stepSize, bool tolDefined, double tolerance, bool start) {
+void RungeKutta::updateOptions(bool stepDefined, double stepSize, bool tolDefined, double tolerance, bool start) {
   // check if it is start() for IDA
   if(!start){
     rungekutta::getOptions().timeStep = stepSize;

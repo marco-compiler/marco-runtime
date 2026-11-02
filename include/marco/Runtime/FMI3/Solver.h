@@ -7,6 +7,8 @@
 namespace marco::fmi3 {
 
 struct FMUSimulationInfo {
+  bool stepDefined{false};
+  double firstStepSize{0}; // for IDA
   double startTime{0};
   bool stopTimeDefined{false};
   double stopTime{0};
@@ -26,7 +28,7 @@ public:
 
   void updateVariables();
 
-  void start();
+  void start(double stepSize);
 
   bool doStep(double currentTime, double stepSize);
 

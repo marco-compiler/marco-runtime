@@ -505,6 +505,7 @@ namespace marco::fmi3{
         if(!dynEnd){
             dynamicModelEnd();
             dynEnd = true;
+            solver->simulationInfo.stepDefined = false;
         }
         logMsg(fmi3OK, "", "Instance terminated");
     }
@@ -558,8 +559,6 @@ namespace marco::fmi3{
         }
         if(!icEnd && instance->icEnd) {
             icModelBegin();
-        }else if(!dynEnd && instance->dynEnd) {
-            dynamicModelBegin();
         }
         setTime(time);
         std::copy_n(changed.get(), FMUInstance::getFMUInfo().totalNumOfVariables, instance->changed.get());
@@ -570,9 +569,11 @@ namespace marco::fmi3{
         instance->solver->simulationInfo = simulationInfo;
         saveState(FMUInstance::getFMUInfo().floats, FMUInstance::getFMUInfo().ints, FMUInstance::getFMUInfo().bools);
         
-        if(!dynEnd) {
-            instance->solver->simulationInfo.startTime = getTime();
+        if(!dynEnd) { // setup for IDA solver
+            instance->solver->initialize(getTime(), simulationInfo.stopTimeDefined, simulationInfo.stopTime, simulationInfo.tolDefined, simulationInfo.tolerance);
+            instance->solver->updateStepSize(simulationInfo.firstStepSize);
             dynamicModelBegin();
+            instance->solver->start(simulationInfo.firstStepSize);
         }
         return true;
     }
@@ -1204,11 +1205,11 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
     }
     
     fmuIns->solver->updateStepSize(communicationStepSize);
-    if(!fmuIns->solver->simulationInfo.started){
+    if(fmuIns->dynEnd){
         if(currentCommunicationPoint == fmuIns->solver->simulationInfo.startTime){
             dynamicModelBegin();
             fmuIns->dynEnd = false;
-            fmuIns->solver->start();
+            fmuIns->solver->start(communicationStepSize);
         }else {
             fmuIns->errorMsg(__func__, "Mismatch between start time and current communication point.");
             return fmi3Error;
@@ -1220,7 +1221,10 @@ fmi3Status fmi3DoStep (fmi3Instance instance,
         fmuIns->updateChanges();
     }
 
-    fmuIns->solver->doStep(currentCommunicationPoint, communicationStepSize);
+    if(!(fmuIns->solver->doStep(currentCommunicationPoint, communicationStepSize))) {
+        fmuIns->errorMsg(__func__, "Error in solver doStep, maybe wrong step size.");
+        return fmi3Error;
+    }
     // dynamicModelEnd();
     // Simulation terminated
     std::string msg = "Step Done, current time = " + std::to_string(getTime());

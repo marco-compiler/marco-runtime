@@ -67,7 +67,7 @@ bool EulerForward::doStep(double *time, double *timeStep) {
   return true;
 }
 
-void EulerForward::updateOptions(double stepSize, bool tolDefined, double tolerance, bool start) {
+void EulerForward::updateOptions(bool stepDefined, double stepSize, bool tolDefined, double tolerance, bool start) {
   // check if it is start() for IDA
   if(!start){
     eulerforward::getOptions().timeStep = stepSize;

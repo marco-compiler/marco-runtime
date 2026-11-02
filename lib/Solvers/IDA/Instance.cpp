@@ -790,7 +790,7 @@ bool IDAInstance::step() {
   ++stepsNumber;
 
   realtype tout =
-      getOptions().equidistantTimeGrid ? (stepsNumber * timeStep) : endTime;
+      getOptions().equidistantTimeGrid ? (startTime + stepsNumber * timeStep) : endTime;
 
   auto solveRetVal = IDASolve(idaMemory, tout, &currentTime, variablesVector,
                               derivativesVector, IDA_NORMAL);
