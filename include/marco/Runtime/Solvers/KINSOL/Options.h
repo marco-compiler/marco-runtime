@@ -92,6 +92,12 @@ struct Options {
   // the initial conditions calculation problem.
   int maxNumItersIC = 10;
 
+  // Maximum scaled length of a Newton step. Five consecutive steps of this
+  // length make the solve fail, so solutions far from the initial guess may
+  // require a larger value. Zero means the KINSOL default: 1000 times the
+  // scaled norm of the initial guess, and at least 1.
+  realtype maxNewtonStep = 0;
+
   // Whether to turn on or off the linesearch algorithm.
   booleantype lineSearchOff = SUNFALSE;
 
