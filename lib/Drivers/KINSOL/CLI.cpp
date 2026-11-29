@@ -27,6 +27,7 @@ void CommandLineOptions::printCommandLineOptions(std::ostream &os) const {
   os << "  --kinsol-max-steps-ic=<value>           Maximum number of steps allowed for IC. Defaults to " << getOptions().maxStepsIC << "." << std::endl;
   os << "  --kinsol-max-jacs-ic=<value>            Maximum number of the approximate Jacobian or preconditioner evaluations allowed when the Newton iteration appears to be slowly converging. Defaults to " << getOptions().maxNumJacsIC << "." << std::endl;
   os << "  --kinsol-max-iters-ic=<value>           Maximum number of Newton iterations allowed in any one attempt to solve the initial conditions calculation problem. Defaults to " << getOptions().maxNumItersIC << "." << std::endl;
+  os << "  --kinsol-max-newton-step=<value>        Set the maximum scaled length of a Newton step. Defaults to " << getOptions().maxNewtonStep << ", meaning 1000 times the scaled norm of the initial guess." << std::endl;
   os << "  --kinsol-line-search-off                Disable the linesearch algorithm" << std::endl;
 
   os << "  --kinsol-print-jacobian                 Whether to print the Jacobian matrices while debugging." << std::endl;
@@ -51,6 +52,7 @@ void CommandLineOptions::parseCommandLineOptions(
   options("kinsol-max-steps-ic", getOptions().maxStepsIC) >> getOptions().maxStepsIC;
   options("kinsol-max-jacs-ic", getOptions().maxNumJacsIC) >> getOptions().maxNumJacsIC;
   options("kinsol-max-iters-ic", getOptions().maxNumItersIC) >> getOptions().maxNumItersIC;
+  options("kinsol-max-newton-step", getOptions().maxNewtonStep) >> getOptions().maxNewtonStep;
   getOptions().lineSearchOff = options["kinsol-line-search-off"] ? SUNTRUE : SUNFALSE;
   getOptions().printJacobian = options["kinsol-print-jacobian"];
   // clang-format on

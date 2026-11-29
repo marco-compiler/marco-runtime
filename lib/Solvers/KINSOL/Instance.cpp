@@ -456,7 +456,7 @@ bool KINSOLInstance::initialize() {
     return false;
   }
 
-  if (!kinsolInit()) {
+  if (!kinsolInit() || !kinsolSetMaxNewtonStep()) {
     return false;
   }
 
@@ -527,7 +527,7 @@ bool KINSOLInstance::solve() {
   auto solveRetVal = KINSol(kinsolMemory, variablesVector, KIN_LINESEARCH,
                             variableScaleVector, residualScaleVector);
 
-  if (solveRetVal != KIN_SUCCESS) {
+  if (solveRetVal != KIN_SUCCESS && solveRetVal != KIN_INITIAL_GUESS_OK) {
     // TODO handle errors
     return false;
   }
@@ -1150,6 +1150,24 @@ bool KINSOLInstance::kinsolSSTolerance() {
   if (retVal == KIN_ILL_INPUT) {
     std::cerr << "KINSVtolerances - The relative error tolerance was negative "
                  "or the absolute tolerance vector had a negative component"
+              << std::endl;
+    return false;
+  }
+
+  return retVal == KIN_SUCCESS;
+}
+
+bool KINSOLInstance::kinsolSetMaxNewtonStep() {
+  auto retVal = KINSetMaxNewtonStep(kinsolMemory, getOptions().maxNewtonStep);
+
+  if (retVal == KIN_MEM_NULL) {
+    std::cerr << "KINSetMaxNewtonStep - The kinsol_mem pointer is NULL"
+              << std::endl;
+    return false;
+  }
+
+  if (retVal == KIN_ILL_INPUT) {
+    std::cerr << "KINSetMaxNewtonStep - The maximum Newton step was negative"
               << std::endl;
     return false;
   }
