@@ -29,14 +29,14 @@ The `debug` image has the LLVM assertions enabled, while the `release` image doe
 
 ### Native build
 The following instructions explain how to build the runtime libraries.
-LLVM is assumed to be already installed. See the instructions for compiling MARCO for more instructions on its installation.
+LLVM is assumed to be already installed, built from the commit referenced by the `deps/llvm-project` submodule. See the instructions for compiling MARCO for more instructions on its installation.
 
 The `RUNTIME_INSTALL_PATH` variable must be set to the desired installation path.
 
 The `LLVM_PATH` variable must be set to the installation path that was used during the LLVM installation process.
 
 By default, the CMake configuration searches for SUNDIALS libraries within the OS.
-Alternatively, they can be built manually using the `dependencies/sundials.sh` script.
+Alternatively, they can be built manually using the `deps/sundials.sh` script.
 If the Sundials library have been built manually, the build system of MARCO can be instructed to use them by setting the `MARCO_USE_BUILTIN_SUNDIALS` CMake option must to `ON` and the `SUNDIALS_PATH` variable to their installation path.
 
 The `LLVM_EXTERNAL_LIT` variable represent the path (including the executable name) to the `lit` tool. If it has been installed in user mode, it is usually `/home/user/.local/bin/lit`.
@@ -44,6 +44,7 @@ The `LLVM_EXTERNAL_LIT` variable represent the path (including the executable na
 ```bash
 git clone https://github.com/marco-compiler/marco-runtime.git
 cd marco-runtime
+git submodule update --init --recursive
 mkdir build && cd build
 
 # Set the installation path.

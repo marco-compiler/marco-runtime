@@ -30,12 +30,12 @@ ARG LLVM_BUILD_TYPE=Release
 ARG LLVM_ENABLE_ASSERTIONS=OFF
 ARG LLVM_SANITIZER=""
 
-COPY ./version_llvm.txt /tmp/
+ARG LLVM_COMMIT
 COPY ./install_llvm.sh /tmp/
 
-RUN chmod +x /tmp/install_llvm.sh && \
+RUN test -n "$LLVM_COMMIT" && \
+    chmod +x /tmp/install_llvm.sh && \
     cd /root && \
-    LLVM_COMMIT=$(cat /tmp/version_llvm.txt) \
     /tmp/install_llvm.sh
 
 # Install solver libraries.

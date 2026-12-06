@@ -20,12 +20,14 @@ node {
         dir(runtimeSrcPath) {
             def scmVars = checkout(scm)
             env.GIT_COMMIT = scmVars.GIT_COMMIT
+            env.LLVM_COMMIT = sh(script: "git rev-parse HEAD:deps/llvm-project", returnStdout: true).trim()
         }
     }
 
     String dockerRuntimeImageName = 'marco-compiler/marco-runtime-dev-' + configName
 
     String dockerArgs =
+        " --build-arg LLVM_COMMIT=" + env.LLVM_COMMIT +
         " --build-arg LLVM_PARALLEL_COMPILE_JOBS=${LLVM_PARALLEL_COMPILE_JOBS}" +
         " --build-arg LLVM_PARALLEL_LINK_JOBS=${LLVM_PARALLEL_LINK_JOBS}" +
         " --build-arg LLVM_BUILD_TYPE=Release" +
