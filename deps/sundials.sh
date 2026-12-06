@@ -1,7 +1,7 @@
 #!/bin/bash
 
 if [[ "$#" -ne 1 ]]; then
-  echo "Usage: ./sundials.sh <install_path>"
+  echo "Usage: $0 <install_path>"
   exit 1
 fi
 
