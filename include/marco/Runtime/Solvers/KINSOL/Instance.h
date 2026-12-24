@@ -157,7 +157,7 @@ private:
   bool kinsolInit();
   bool kinsolFNTolerance();
   bool kinsolSSTolerance();
-  bool kinsolSetMaxNewtonStep();
+  bool kinsolSetMaxNewtonStep(realtype maxNewtonStep);
   bool kinsolSetLinearSolver();
   bool kinsolSetUserData();
   bool kinsolSetJacobianFunction();
