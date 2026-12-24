@@ -1004,7 +1004,7 @@ void KINSOLInstance::copyVariablesIntoMARCO(N_Vector variables) {
 
       assert([&]() -> bool {
         auto getterFn = variableGetters[var];
-        return getterFn(varIndices.data()) == value;
+        return isStoredValue(getterFn(varIndices.data()), value);
       }() && "Variable value not set correctly");
     } while (advanceVariableIndices(varIndices, variablesDimensions[var]));
   }

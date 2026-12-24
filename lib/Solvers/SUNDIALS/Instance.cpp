@@ -298,6 +298,11 @@ double getCellFromSparseMatrix(SUNMatrix matrix, uint64_t rowIndex,
 
   return 0;
 }
+
+bool isStoredValue(double readValue, double writtenValue) {
+  return readValue == writtenValue ||
+         readValue == static_cast<double>(static_cast<float>(writtenValue));
+}
 } // namespace marco::runtime::sundials
 
 #endif // SUNDIALS_ENABLE

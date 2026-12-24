@@ -1380,7 +1380,7 @@ void IDAInstance::copyVariablesIntoMARCO(
 
       assert([&]() -> bool {
         auto getterFn = algebraicAndStateVariablesGetters[var];
-        return getterFn(varIndices.data()) == value;
+        return isStoredValue(getterFn(varIndices.data()), value);
       }() && "Variable value not set correctly");
 
       // Set the derivative variable, if the variable was a state.
@@ -1404,7 +1404,7 @@ void IDAInstance::copyVariablesIntoMARCO(
           auto derGetterFn =
               derivativeVariablesGetters[derivativeVariablePositionIt->second];
 
-          return derGetterFn(varIndices.data()) == derValue;
+          return isStoredValue(derGetterFn(varIndices.data()), derValue);
         }() && "Derivative value not set correctly");
       }
     } while (advanceVariableIndices(varIndices, variablesDimensions[var]));
