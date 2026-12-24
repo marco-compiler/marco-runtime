@@ -679,6 +679,14 @@ bool IDAInstance::calcIC() {
     return true;
   }
 
+  if (endTime <= startTime) {
+    // There is no time interval to be integrated, and the initial values are
+    // the ones computed by the initial conditions model. Computing the
+    // consistent initial conditions would require a first output time
+    // different from the start time.
+    return true;
+  }
+
   realtype firstOutTime =
       (endTime - startTime) / getOptions().timeScalingFactorInit;
 
