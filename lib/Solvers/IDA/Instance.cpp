@@ -368,6 +368,7 @@ bool IDAInstance::initialize() {
 
   memoryPoolId = MemoryPoolManager::getInstance().create();
   currentTime = startTime;
+  outputTime = startTime;
 
   // Compute the number of scalar variables.
   scalarVariablesNumber = 0;
@@ -779,26 +780,22 @@ bool IDAInstance::step() {
     }
   }
 
+  // The next output time, which never exceeds the end time.
+  outputTime += timeStep;
+
+  realtype tout = getOptions().equidistantTimeGrid
+                      ? std::min<realtype>(outputTime, endTime)
+                      : endTime;
+
   if (getNumOfScalarEquations() == 0) {
     // IDA has nothing to solve. Just increment the time.
-
-    if (getOptions().equidistantTimeGrid) {
-      currentTime += timeStep;
-    } else {
-      currentTime = endTime;
-    }
-
+    currentTime = tout;
     return true;
   }
 
   // Execute one step.
   IDA_PROFILER_STEPS_COUNTER_INCREMENT
   IDA_PROFILER_STEP_START
-
-  ++stepsNumber;
-
-  realtype tout =
-      getOptions().equidistantTimeGrid ? (stepsNumber * timeStep) : endTime;
 
   auto solveRetVal = IDASolve(idaMemory, tout, &currentTime, variablesVector,
                               derivativesVector, IDA_NORMAL);
