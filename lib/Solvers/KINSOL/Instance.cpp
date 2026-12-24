@@ -44,6 +44,8 @@ KINSOLInstance::~KINSOLInstance() {
   if (getNumOfScalarEquations() != 0) {
     N_VDestroy(variablesVector);
     N_VDestroy(tolerancesVector);
+    N_VDestroy(variableScaleVector);
+    N_VDestroy(residualScaleVector);
 
     KINFree(&kinsolMemory);
     SUNLinSolFree(linearSolver);
