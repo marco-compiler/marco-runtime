@@ -769,7 +769,7 @@ fmi3Status fmi3GetFloat32(fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getFloatVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
+    if(FMUInstance::getFMUInfo().realBitWidth == 32 && getFloatVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -784,7 +784,7 @@ fmi3Status fmi3GetFloat64(fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(getFloatVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
+    if(FMUInstance::getFMUInfo().realBitWidth == 64 && getFloatVariable(valueReferences, nValueReferences, values, nValues, fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
         fmuIns->functionErrMsg(__func__);
@@ -937,7 +937,7 @@ fmi3Status fmi3SetFloat32 (fmi3Instance instance,
 
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(setFloatVariable(valueReferences, nValueReferences, values, nValues, 
+    if(FMUInstance::getFMUInfo().realBitWidth == 32 && setFloatVariable(valueReferences, nValueReferences, values, nValues, 
         fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
@@ -953,7 +953,7 @@ fmi3Status fmi3SetFloat64 (fmi3Instance instance,
                                       size_t nValues){
     if(!instance) return fmi3Error;
     FMUInstance* fmuIns = static_cast<FMUInstance *>(instance);
-    if(setFloatVariable(valueReferences, nValueReferences, values, nValues, 
+    if(FMUInstance::getFMUInfo().realBitWidth == 64 && setFloatVariable(valueReferences, nValueReferences, values, nValues, 
         fmuIns) == fmi3OK){
         return fmi3OK;
     }else{
