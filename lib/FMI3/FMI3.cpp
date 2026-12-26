@@ -1124,8 +1124,6 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
         return fmi3Error;
     }
 
-    fmuIns->updateChanges();
-
     fmuIns->solver->simulationInfo.startTime = startTime;
     setTime(startTime);
     if(startTime != 0) {
@@ -1138,6 +1136,9 @@ fmi3Status fmi3EnterInitializationMode (fmi3Instance instance,
             return fmi3Error;
         }
     }
+    
+    fmuIns->updateChanges();
+
     fmuIns->solver->initialize(startTime, stopTimeDefined, stopTime, toleranceDefined, tolerance);
     fmuIns->state = StateMode::initializationMode;
     return fmi3OK;

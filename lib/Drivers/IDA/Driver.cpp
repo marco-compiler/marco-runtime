@@ -56,7 +56,7 @@ int IDA::run() {
 
 
 bool IDA::doStep(double *time, double *timeStep) {
-  if(*timeStep != runtime::sundials::ida::getOptions().timeStep){
+  if(timeStep != nullptr && *timeStep != runtime::sundials::ida::getOptions().timeStep){
     return false;
   }
 
