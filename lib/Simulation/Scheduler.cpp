@@ -485,7 +485,8 @@ void Scheduler::initialize() {
 
             for (size_t i = 0, e = equationRank - *increasingDimension - 2;
                  i < e; ++i) {
-              currentBeginIndices[equationRank - i - 1] = 0;
+              currentBeginIndices[equationRank - i - 1] =
+                  equation.indices[equationRank - i - 1].begin;
 
               currentEndIndices[equationRank - i - 2] =
                   equation.indices[equationRank - i - 2].end - 1;
@@ -499,7 +500,8 @@ void Scheduler::initialize() {
               }
             }
 
-            currentBeginIndices[*increasingDimension + 1] = 0;
+            currentBeginIndices[*increasingDimension + 1] =
+                equation.indices[*increasingDimension + 1].begin;
 
             if (endIndices[*increasingDimension] -
                     beginIndices[*increasingDimension] >
@@ -524,7 +526,8 @@ void Scheduler::initialize() {
               currentEndIndices[*increasingDimension + i + 1] =
                   endIndices[*increasingDimension + i + 1];
 
-              if (currentEndIndices[*increasingDimension + i + 1] != 0) {
+              if (currentEndIndices[*increasingDimension + i + 1] !=
+                  equation.indices[*increasingDimension + i + 1].begin) {
                 --currentEndIndices[*increasingDimension + i + 1];
                 unwrappingBeginIndices.push_back(currentBeginIndices);
                 unwrappingEndIndices.push_back(currentEndIndices);
