@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cassert>
+#include <cmath>
 #include <functional>
 #include <iomanip>
 #include <iostream>
@@ -16,6 +17,12 @@
 
 using namespace marco::runtime::sundials;
 using namespace marco::runtime::sundials::kinsol;
+
+namespace {
+/// Maximum number of times the default limit on the length of the Newton steps
+/// can be increased while solving a system.
+constexpr int kMaxNewtonStepIncreases = 5;
+} // namespace
 
 //===---------------------------------------------------------------------===//
 // Solver
@@ -527,24 +534,49 @@ bool KINSOLInstance::solve() {
   // Update the values of the variables living inside KINSOL.
   copyVariablesFromMARCO(variablesVector);
 
-  // By default, KINSOL limits the scaled length of the Newton steps to 1000
-  // times the scaled norm of the initial guess, and to 1 if the initial guess
-  // is zero, as when the variables start from their default value. Five
-  // consecutive steps of the maximum length make the solve fail, so solutions
-  // farther than 5 from a zero initial guess can't be reached. The same limit
-  // is used here, but with the norm of the initial guess considered at least 1.
-  if (getOptions().maxNewtonStep == 0) {
+  // KINSOL limits the scaled length of the Newton steps, and fails if five
+  // consecutive steps have the maximum length. By default, the limit is 1000
+  // times the scaled norm of the initial guess, or 1 if the initial guess is
+  // zero, as when the variables start from their default value. The norm is not
+  // averaged and thus grows with the number of variables. The same limit is
+  // used here, but with the norm considered to be at least the one of a vector
+  // of ones.
+  bool hasDefaultMaxNewtonStep = getOptions().maxNewtonStep == 0;
+  realtype maxNewtonStep = getOptions().maxNewtonStep;
+
+  if (hasDefaultMaxNewtonStep) {
     realtype initialGuessNorm =
         N_VWL2Norm(variablesVector, variableScaleVector);
 
-    if (!kinsolSetMaxNewtonStep(1000 *
-                                std::max<realtype>(initialGuessNorm, 1))) {
-      return false;
-    }
+    maxNewtonStep =
+        1000 * std::max<realtype>(
+                   initialGuessNorm,
+                   std::sqrt(static_cast<realtype>(getNumOfScalarVariables())));
   }
 
-  auto solveRetVal = KINSol(kinsolMemory, variablesVector, KIN_LINESEARCH,
-                            variableScaleVector, residualScaleVector);
+  int solveRetVal = KIN_SUCCESS;
+
+  for (int attempt = 0; attempt <= kMaxNewtonStepIncreases; ++attempt) {
+    if (!kinsolSetMaxNewtonStep(maxNewtonStep)) {
+      return false;
+    }
+
+    solveRetVal = KINSol(kinsolMemory, variablesVector, KIN_LINESEARCH,
+                         variableScaleVector, residualScaleVector);
+
+    if (solveRetVal != KIN_MXNEWT_5X_EXCEEDED || !hasDefaultMaxNewtonStep ||
+        attempt == kMaxNewtonStepIncreases) {
+      break;
+    }
+
+    // The solution is too far from the initial guess. Continue from the point
+    // that has been reached, while allowing for longer steps.
+    maxNewtonStep *= 1000;
+
+    std::cerr << "[KINSOL] The solution is far from the initial guess. "
+                 "Continuing with a maximum Newton step of "
+              << maxNewtonStep << std::endl;
+  }
 
   if (solveRetVal != KIN_SUCCESS && solveRetVal != KIN_INITIAL_GUESS_OK) {
     // TODO handle errors

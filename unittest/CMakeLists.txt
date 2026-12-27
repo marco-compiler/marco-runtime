@@ -27,3 +27,16 @@ marco_add_unittest(MARCORuntimeSchedulerTest
 target_link_libraries(MARCORuntimeSchedulerTest
     PUBLIC
     Simulation_static)
+
+if (MARCO_ENABLE_SUNDIALS)
+    marco_add_unittest(MARCORuntimeKINSOLTest
+        KINSOLTest.cpp)
+
+    target_compile_definitions(MARCORuntimeKINSOLTest
+        PRIVATE
+        SUNDIALS_ENABLE)
+
+    target_link_libraries(MARCORuntimeKINSOLTest
+        PUBLIC
+        SolverKINSOL_static)
+endif()
