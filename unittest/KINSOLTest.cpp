@@ -2,6 +2,7 @@
 #include "marco/Runtime/Solvers/KINSOL/Options.h"
 #include "gtest/gtest.h"
 #include <algorithm>
+#include <cstdlib>
 #include <vector>
 
 using namespace ::marco::runtime::sundials;
@@ -192,5 +193,33 @@ TEST_F(KINSOLTest, userDefinedMaxNewtonStep) {
 
   ASSERT_TRUE(instance.solve());
   expectSolution(1e8, 1e-4);
+}
+
+TEST_F(KINSOLTest, systemWithoutSolution) {
+  KINSOLInstance instance;
+  target = -1;
+  setUpQuadraticSystem(instance, 1, 1);
+
+  EXPECT_FALSE(instance.solve());
+}
+
+using KINSOLDeathTest = KINSOLTest;
+
+// The simulation must not continue with wrong values, regardless of the
+// assertions being enabled.
+TEST_F(KINSOLDeathTest, failureTerminatesSimulation) {
+  GTEST_FLAG_SET(death_test_style, "threadsafe");
+
+  EXPECT_EXIT(
+      {
+        auto *instance = new KINSOLInstance();
+        target = -1;
+        setUpQuadraticSystem(*instance, 1, 1);
+        NAME_MANGLED(kinsolSolve, void, PTR(void))
+        (static_cast<void *>(instance));
+        std::exit(EXIT_SUCCESS);
+      },
+      ::testing::ExitedWithCode(EXIT_FAILURE),
+      "can't solve the algebraic system");
 }
 } // namespace

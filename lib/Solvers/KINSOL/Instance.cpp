@@ -10,6 +10,7 @@
 #include <atomic>
 #include <cassert>
 #include <cmath>
+#include <cstdlib>
 #include <functional>
 #include <iomanip>
 #include <iostream>
@@ -579,7 +580,21 @@ bool KINSOLInstance::solve() {
   }
 
   if (solveRetVal != KIN_SUCCESS && solveRetVal != KIN_INITIAL_GUESS_OK) {
-    // TODO handle errors
+    char *flagName = KINGetReturnFlagName(solveRetVal);
+    std::cerr << "[KINSOL] Solve failed with status " << flagName << std::endl;
+    std::free(flagName);
+
+    if (solveRetVal == KIN_STEP_LT_STPTOL ||
+        solveRetVal == KIN_LINESEARCH_NONCONV) {
+      realtype residualNorm = 0;
+      KINGetFuncNorm(kinsolMemory, &residualNorm);
+
+      std::cerr << "[KINSOL] The norm of the residuals is " << residualNorm
+                << ". If acceptable, increase the tolerance with "
+                   "--kinsol-fnormtol"
+                << std::endl;
+    }
+
     return false;
   }
 
@@ -1394,9 +1409,14 @@ RUNTIME_FUNC_DEF(kinsolCreate, PTR(void))
 // kinsolSolve
 
 static void kinsolSolve_void(void *instance) {
-  [[maybe_unused]] bool result =
-      static_cast<KINSOLInstance *>(instance)->solve();
-  assert(result && "KINSOL solve failed");
+  if (!static_cast<KINSOLInstance *>(instance)->solve()) {
+    // The variables do not satisfy the equations. Going on with the simulation
+    // would silently lead to wrong results.
+    std::cerr << "Simulation terminated: can't solve the algebraic system"
+              << std::endl;
+
+    std::exit(EXIT_FAILURE);
+  }
 }
 
 RUNTIME_FUNC_DEF(kinsolSolve, void, PTR(void))
