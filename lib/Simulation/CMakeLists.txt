@@ -35,19 +35,20 @@ marco_add_runtime_static_library(Simulation_static
 set(SIMULATION_LINKED_LIBS
     CLI
     Modeling
-    Multithreading
     OptionsSimulation)
 
 target_link_libraries(Simulation
     PUBLIC
     ${SIMULATION_LINKED_LIBS}
     DriverKINSOL
-    FailureHandler)
+    FailureHandler
+    Multithreading)
 
 target_link_libraries(Simulation_static
     PUBLIC
     ${SIMULATION_LINKED_LIBS}
-    FailureHandler_static)
+    FailureHandler_static
+    Multithreading_static)
 
 if (MPI_FOUND)
     target_link_libraries(Simulation

@@ -251,7 +251,6 @@ private:
   std::vector<VariableSetter> variableSetters;
 
   // Thread pool.
-  ThreadPool threadPool;
 
   // Memory pool ID.
   uint64_t memoryPoolId;

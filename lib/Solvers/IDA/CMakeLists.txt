@@ -50,13 +50,13 @@ endif()
 set(SOLVER_LINKED_LIBS
     OptionsIDA
     SolverSUNDIALS
-    Modeling
-    Multithreading)
+    Modeling)
 
 target_link_libraries(SolverIDA
     PUBLIC
     ${SOLVER_LINKED_LIBS}
     FailureHandler
+    Multithreading
     OptionsSimulation
     Support)
 
@@ -64,6 +64,7 @@ target_link_libraries(SolverIDA_static
     PUBLIC
     ${SOLVER_LINKED_LIBS}
     FailureHandler_static
+    Multithreading_static
     OptionsSimulation_static
     Support_static)
 

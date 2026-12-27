@@ -175,14 +175,6 @@ static int64_t getUniqueSchedulerIdentifier() {
   return identifier++;
 }
 
-// The thread pool is shared by all the schedulers.
-// Having multiple ones would waste resources in instantiating new thread
-// groups which would anyway be used one at a time.
-static ThreadPool &getSchedulersThreadPool() {
-  static ThreadPool instance;
-  return instance;
-}
-
 static uint64_t
 getEquationPartitionFlatSize(const Scheduler::EquationPartition &partition) {
   int64_t result = 1;
@@ -212,7 +204,7 @@ Scheduler::Scheduler() {
 
 #ifdef MARCO_PROFILING
   if (simulation::getOptions().profiling) {
-    ThreadPool &threadPool = getSchedulersThreadPool();
+    ThreadPool &threadPool = ThreadPool::getInstance();
     unsigned int numOfThreads = threadPool.getNumOfThreads();
 
     profiler = std::make_shared<SchedulerProfiler>(identifier);
@@ -291,7 +283,7 @@ void Scheduler::initialize() {
   if (auto forcedPolicy = simulation::getOptions().schedulerPolicy;
       !forcedPolicy || *forcedPolicy == SchedulerPolicy::Multithreaded) {
     // Compute the multithreaded schedule.
-    ThreadPool &threadPool = getSchedulersThreadPool();
+    ThreadPool &threadPool = ThreadPool::getInstance();
     unsigned int numOfThreads = threadPool.getNumOfThreads();
 
     int64_t partitionsFactor =
@@ -855,7 +847,7 @@ void Scheduler::runSequentialWithCalibration() {
 void Scheduler::runMultithreaded() {
   SCHEDULER_PROFILER_INCREMENT_MULTITHREADED_RUNS_COUNTER;
 
-  ThreadPool &threadPool = getSchedulersThreadPool();
+  ThreadPool &threadPool = ThreadPool::getInstance();
   unsigned int numOfThreads = threadPool.getNumOfThreads();
   std::atomic_size_t equationsGroupIndex = 0;
 

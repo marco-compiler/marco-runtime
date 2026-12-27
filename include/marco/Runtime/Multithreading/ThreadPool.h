@@ -11,13 +11,14 @@
 #include <vector>
 
 namespace marco::runtime {
+/// The threads shared by all the components of the simulation.
+/// The jobs must not use the pool in turn, because they would wait for their
+/// own completion.
 class ThreadPool {
 public:
-  ThreadPool();
+  static ThreadPool &getInstance();
 
   ThreadPool(const ThreadPool &other) = delete;
-
-  ~ThreadPool();
 
   ThreadPool &operator=(const ThreadPool &other) = delete;
 
@@ -28,18 +29,17 @@ public:
   void wait();
 
 private:
+  ThreadPool();
+
   void threadLoop();
 
 private:
   unsigned int numOfThreads;
 
-  // Tells the threads to stop looking for jobs.
-  bool shouldTerminate = false;
-
   // Prevents data races to the job queue.
   std::mutex queueMutex;
 
-  // Allows threads to wait on new jobs or termination.
+  // Allows threads to wait on new jobs.
   std::condition_variable queueCondition;
 
   // The number of busy threads.
@@ -61,11 +61,20 @@ private:
 namespace marco::runtime {
 class ThreadPool {
 public:
+  static ThreadPool &getInstance();
+
+  ThreadPool(const ThreadPool &other) = delete;
+
+  ThreadPool &operator=(const ThreadPool &other) = delete;
+
   unsigned int getNumOfThreads() const;
 
   void async(const std::function<void()> &job);
 
   void wait();
+
+private:
+  ThreadPool() = default;
 };
 } // namespace marco::runtime
 

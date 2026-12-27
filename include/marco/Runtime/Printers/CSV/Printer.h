@@ -1,7 +1,6 @@
 #ifndef MARCO_RUNTIME_PRINTING_PRINTERS_CSV_H
 #define MARCO_RUNTIME_PRINTING_PRINTERS_CSV_H
 
-#include "marco/Runtime/Multithreading/ThreadPool.h"
 #include "marco/Runtime/Printers/DoubleBuffer.h"
 #include "marco/Runtime/Printers/Printer.h"
 #include <optional>
@@ -31,7 +30,6 @@ private:
 private:
   std::optional<DoubleBuffer> buffer{std::nullopt};
   std::vector<size_t> bufferPositions;
-  ThreadPool threadPool;
 };
 } // namespace marco::runtime::printing
 
