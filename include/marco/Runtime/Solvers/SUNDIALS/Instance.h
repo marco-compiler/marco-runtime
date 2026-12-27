@@ -169,6 +169,11 @@ void getEquationIndicesFromFlatIndex(uint64_t flatIndex,
 // Highly inefficient, use only for debug purposes.
 double getCellFromSparseMatrix(SUNMatrix matrix, uint64_t rowIndex,
                                uint64_t columnIndex);
+
+/// Check whether the value read from a variable is the one that has been
+/// written into it. The variables may be stored with a narrower precision
+/// (e.g., 32 bits), in which case the value is rounded when written.
+bool isStoredValue(double readValue, double writtenValue);
 } // namespace marco::runtime::sundials
 
 #endif // SUNDIALS_ENABLE

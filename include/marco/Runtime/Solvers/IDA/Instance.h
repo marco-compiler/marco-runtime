@@ -4,6 +4,7 @@
 #ifdef SUNDIALS_ENABLE
 
 #include "ida/ida.h"
+#include "marco/Runtime/Simulation/CompensatedSum.h"
 #include "marco/Runtime/Solvers/SUNDIALS/Instance.h"
 #include "nvector/nvector_serial.h"
 #include "sundials/sundials_config.h"
@@ -280,11 +281,15 @@ private:
   std::vector<uint64_t> equationOffsets;
 
   // Simulation times.
-  int64_t stepsNumber{0};
   realtype startTime;
   realtype endTime;
   realtype timeStep;
   realtype currentTime = 0;
+
+  // The output time of the last step of the equidistant time grid. It is
+  // accumulated with a compensated summation, so that the rounding errors
+  // do not grow with the number of steps.
+  CompensatedSum<realtype> outputTime;
 
   // Variables vectors and values.
   N_Vector variablesVector;

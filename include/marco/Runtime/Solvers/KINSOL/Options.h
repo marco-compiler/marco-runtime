@@ -40,8 +40,15 @@ struct Options {
   // Arbitrary initial guess made in the 20/12/2021 Modelica Call
   realtype maxAlgebraicAbsoluteTolerance = 1e-06;
 
-  realtype fnormtol = 0.000001;
-  realtype scsteptol = 0.000001;
+  // Stopping tolerance on the scaled maximum norm of the residuals. Zero means
+  // the KINSOL default, that is the cube root of the unit roundoff (about
+  // 6e-6). The residuals computed with 32-bit variables may not get below it.
+  realtype fnormtol = 0;
+
+  // Stopping tolerance on the minimum scaled length of the steps. Zero means
+  // the KINSOL default, that is the unit roundoff to the 2/3 power (about
+  // 4e-11).
+  realtype scsteptol = 0;
 
   // Whether to print the Jacobian matrices while debugging.
   bool printJacobian = false;
@@ -94,8 +101,8 @@ struct Options {
 
   // Maximum scaled length of a Newton step. Five consecutive steps of this
   // length make the solve fail, so solutions far from the initial guess may
-  // require a larger value. Zero means the KINSOL default: 1000 times the
-  // scaled norm of the initial guess, and at least 1.
+  // require a larger value. Zero means 1000 times the scaled norm of the
+  // initial guess, considered at least 1.
   realtype maxNewtonStep = 0;
 
   // Whether to turn on or off the linesearch algorithm.

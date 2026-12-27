@@ -368,6 +368,7 @@ bool IDAInstance::initialize() {
 
   memoryPoolId = MemoryPoolManager::getInstance().create();
   currentTime = startTime;
+  outputTime = startTime;
 
   // Compute the number of scalar variables.
   scalarVariablesNumber = 0;
@@ -679,6 +680,14 @@ bool IDAInstance::calcIC() {
     return true;
   }
 
+  if (endTime <= startTime) {
+    // There is no time interval to be integrated, and the initial values are
+    // the ones computed by the initial conditions model. Computing the
+    // consistent initial conditions would require a first output time
+    // different from the start time.
+    return true;
+  }
+
   realtype firstOutTime =
       (endTime - startTime) / getOptions().timeScalingFactorInit;
 
@@ -771,26 +780,22 @@ bool IDAInstance::step() {
     }
   }
 
+  // The next output time, which never exceeds the end time.
+  outputTime += timeStep;
+
+  realtype tout = getOptions().equidistantTimeGrid
+                      ? std::min<realtype>(outputTime, endTime)
+                      : endTime;
+
   if (getNumOfScalarEquations() == 0) {
     // IDA has nothing to solve. Just increment the time.
-
-    if (getOptions().equidistantTimeGrid) {
-      currentTime += timeStep;
-    } else {
-      currentTime = endTime;
-    }
-
+    currentTime = tout;
     return true;
   }
 
   // Execute one step.
   IDA_PROFILER_STEPS_COUNTER_INCREMENT
   IDA_PROFILER_STEP_START
-
-  ++stepsNumber;
-
-  realtype tout =
-      getOptions().equidistantTimeGrid ? (stepsNumber * timeStep) : endTime;
 
   auto solveRetVal = IDASolve(idaMemory, tout, &currentTime, variablesVector,
                               derivativesVector, IDA_NORMAL);
@@ -1372,7 +1377,7 @@ void IDAInstance::copyVariablesIntoMARCO(
 
       assert([&]() -> bool {
         auto getterFn = algebraicAndStateVariablesGetters[var];
-        return getterFn(varIndices.data()) == value;
+        return isStoredValue(getterFn(varIndices.data()), value);
       }() && "Variable value not set correctly");
 
       // Set the derivative variable, if the variable was a state.
@@ -1396,7 +1401,7 @@ void IDAInstance::copyVariablesIntoMARCO(
           auto derGetterFn =
               derivativeVariablesGetters[derivativeVariablePositionIt->second];
 
-          return derGetterFn(varIndices.data()) == derValue;
+          return isStoredValue(derGetterFn(varIndices.data()), derValue);
         }() && "Derivative value not set correctly");
       }
     } while (advanceVariableIndices(varIndices, variablesDimensions[var]));

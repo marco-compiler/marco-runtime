@@ -1,11 +1,15 @@
 #include "marco/Runtime/Drivers/RungeKutta/Driver.h"
 #include "marco/Runtime/Drivers/RungeKutta/CLI.h"
+#include "marco/Runtime/Simulation/CompensatedSum.h"
 #include "marco/Runtime/Simulation/Options.h"
 #include "marco/Runtime/Simulation/Profiler.h"
 #include "marco/Runtime/Simulation/Runtime.h"
 #include "marco/Runtime/Solvers/RungeKutta/Options.h"
 #include "marco/Runtime/Solvers/RungeKutta/Profiler.h"
+#include <algorithm>
+#include <cmath>
 #include <iostream>
+#include <limits>
 
 namespace marco::runtime {
 RungeKutta::RungeKutta(Simulation *simulation) : Driver(simulation) {}
@@ -21,22 +25,43 @@ int RungeKutta::run() {
     std::cerr << "[Runge-Kutta] Starting simulation" << std::endl;
   }
 
-  double time;
+  double endTime = simulation::getOptions().endTime;
   double timeStep = rungekutta::getOptions().timeStep;
 
-  do {
+  // The time step given by the user is also the maximum one, so that the
+  // values are printed at least with its frequency.
+  double maxTimeStep = timeStep;
+
+  // The order of the error estimate, used to predict the error of a bigger
+  // step. Zero in case of methods that are not adaptive.
+  int64_t errorOrder = getErrorEstimateOrder();
+
+  // The time is accumulated with a compensated summation, so that its rounding
+  // error stays within a few ulps regardless of the number of steps. The end
+  // time is considered as reached within that error, so that no further,
+  // negligible step is done.
+  CompensatedSum<double> time = getTime();
+
+  double tolerance =
+      4 * std::numeric_limits<double>::epsilon() * std::abs(endTime);
+
+  while (endTime - time > tolerance) {
     // Compute the next values of the state variables.
     if (marco::runtime::simulation::getOptions().debug) {
       std::cerr << "[Runge-Kutta] Updating state variables" << std::endl;
     }
 
-    time = getTime();
+    // The step that is going to be tried, reduced in case of large errors.
+    // The last step is shortened to end exactly at the end time.
+    double remainingTime = endTime - time;
+    bool isLastStep = remainingTime <= timeStep;
+    double currentTimeStep = isLastStep ? remainingTime : timeStep;
     uint64_t iteration = 0;
     double error;
 
     do {
       RUNGEKUTTA_PROFILER_STATEVAR_START
-      tryStep(timeStep);
+      tryStep(currentTimeStep);
       RUNGEKUTTA_PROFILER_STATEVAR_STOP
 
       RUNGEKUTTA_PROFILER_ERROR_START
@@ -44,7 +69,9 @@ int RungeKutta::run() {
       RUNGEKUTTA_PROFILER_ERROR_STOP
 
       if (error >= rungekutta::getOptions().tolerance) {
-        timeStep /= 2;
+        currentTimeStep /= 2;
+        timeStep = currentTimeStep;
+        isLastStep = false;
       }
     } while (error >= rungekutta::getOptions().tolerance &&
              iteration++ < rungekutta::getOptions().maxIterations);
@@ -59,16 +86,25 @@ int RungeKutta::run() {
     }
 
     // Update the time.
-    setTime(time + timeStep);
+    if (isLastStep) {
+      time = endTime;
+    } else {
+      time += currentTimeStep;
+    }
+
+    setTime(time);
 
     RUNGEKUTTA_PROFILER_VARCOPY_START
     acceptStep();
     RUNGEKUTTA_PROFILER_VARCOPY_STOP
 
-    if (iteration == 1) {
-      // The time step was big enough to converge in only one iteration.
-      // Try a bigger one in the next step.
-      timeStep *= 2;
+    if (errorOrder > 0 && currentTimeStep == timeStep &&
+        timeStep < maxTimeStep &&
+        error * std::pow(2, errorOrder + 1) <
+            rungekutta::getOptions().tolerance / 2) {
+      // Doubling the time step multiplies the local error by 2^(order + 1).
+      // Try a bigger step if the predicted error is still small enough.
+      timeStep = std::min(timeStep * 2, maxTimeStep);
     }
 
     // Move to the next step.
@@ -87,7 +123,7 @@ int RungeKutta::run() {
 
     // Print the values.
     getSimulation()->getPrinter()->printValues();
-  } while (std::abs(simulation::getOptions().endTime - time) >= timeStep);
+  }
 
   if (marco::runtime::simulation::getOptions().debug) {
     std::cerr << "[Runge-Kutta] Simulation finished" << std::endl;

@@ -47,7 +47,7 @@ int IDA::run() {
   // Run the dynamic model.
   calcIC();
 
-  do {
+  while (getTime() < simulation::getOptions().endTime) {
     // Compute the next values of the variables belonging to IDA.
     updateIDAVariables();
 
@@ -62,7 +62,7 @@ int IDA::run() {
 
     // Print the values.
     getSimulation()->getPrinter()->printValues();
-  } while (getTime() < simulation::getOptions().endTime);
+  }
 
   return EXIT_SUCCESS;
 }

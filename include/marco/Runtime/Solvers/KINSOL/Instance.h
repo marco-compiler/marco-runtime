@@ -157,7 +157,7 @@ private:
   bool kinsolInit();
   bool kinsolFNTolerance();
   bool kinsolSSTolerance();
-  bool kinsolSetMaxNewtonStep();
+  bool kinsolSetMaxNewtonStep(realtype maxNewtonStep);
   bool kinsolSetLinearSolver();
   bool kinsolSetUserData();
   bool kinsolSetJacobianFunction();
@@ -228,8 +228,8 @@ private:
   // The tolerance for each scalar variable.
   N_Vector tolerancesVector;
 
-  N_Vector variableScaleVector;
-  N_Vector residualScaleVector;
+  N_Vector variableScaleVector = nullptr;
+  N_Vector residualScaleVector = nullptr;
 
   // KINSOL classes.
   void *kinsolMemory;

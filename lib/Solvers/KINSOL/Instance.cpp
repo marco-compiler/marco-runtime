@@ -44,6 +44,8 @@ KINSOLInstance::~KINSOLInstance() {
   if (getNumOfScalarEquations() != 0) {
     N_VDestroy(variablesVector);
     N_VDestroy(tolerancesVector);
+    N_VDestroy(variableScaleVector);
+    N_VDestroy(residualScaleVector);
 
     KINFree(&kinsolMemory);
     SUNLinSolFree(linearSolver);
@@ -456,7 +458,8 @@ bool KINSOLInstance::initialize() {
     return false;
   }
 
-  if (!kinsolInit() || !kinsolSetMaxNewtonStep()) {
+  if (!kinsolInit() || !kinsolFNTolerance() || !kinsolSSTolerance() ||
+      !kinsolSetMaxNewtonStep(getOptions().maxNewtonStep)) {
     return false;
   }
 
@@ -523,6 +526,22 @@ bool KINSOLInstance::solve() {
 
   // Update the values of the variables living inside KINSOL.
   copyVariablesFromMARCO(variablesVector);
+
+  // By default, KINSOL limits the scaled length of the Newton steps to 1000
+  // times the scaled norm of the initial guess, and to 1 if the initial guess
+  // is zero, as when the variables start from their default value. Five
+  // consecutive steps of the maximum length make the solve fail, so solutions
+  // farther than 5 from a zero initial guess can't be reached. The same limit
+  // is used here, but with the norm of the initial guess considered at least 1.
+  if (getOptions().maxNewtonStep == 0) {
+    realtype initialGuessNorm =
+        N_VWL2Norm(variablesVector, variableScaleVector);
+
+    if (!kinsolSetMaxNewtonStep(1000 *
+                                std::max<realtype>(initialGuessNorm, 1))) {
+      return false;
+    }
+  }
 
   auto solveRetVal = KINSol(kinsolMemory, variablesVector, KIN_LINESEARCH,
                             variableScaleVector, residualScaleVector);
@@ -1002,7 +1021,7 @@ void KINSOLInstance::copyVariablesIntoMARCO(N_Vector variables) {
 
       assert([&]() -> bool {
         auto getterFn = variableGetters[var];
-        return getterFn(varIndices.data()) == value;
+        return isStoredValue(getterFn(varIndices.data()), value);
       }() && "Variable value not set correctly");
     } while (advanceVariableIndices(varIndices, variablesDimensions[var]));
   }
@@ -1123,15 +1142,13 @@ bool KINSOLInstance::kinsolFNTolerance() {
   auto retVal = KINSetFuncNormTol(kinsolMemory, getOptions().fnormtol);
 
   if (retVal == KIN_MEM_NULL) {
-    std::cerr << "KINSVtolerances - The kinsol_mem pointer is NULL"
+    std::cerr << "KINSetFuncNormTol - The kinsol_mem pointer is NULL"
               << std::endl;
     return false;
   }
 
   if (retVal == KIN_ILL_INPUT) {
-    std::cerr << "KINSVtolerances - The relative error tolerance was negative "
-                 "or the absolute tolerance vector had a negative component"
-              << std::endl;
+    std::cerr << "KINSetFuncNormTol - The tolerance was negative" << std::endl;
     return false;
   }
 
@@ -1142,14 +1159,13 @@ bool KINSOLInstance::kinsolSSTolerance() {
   auto retVal = KINSetScaledStepTol(kinsolMemory, getOptions().scsteptol);
 
   if (retVal == KIN_MEM_NULL) {
-    std::cerr << "KINSVtolerances - The kinsol_mem pointer is NULL"
+    std::cerr << "KINSetScaledStepTol - The kinsol_mem pointer is NULL"
               << std::endl;
     return false;
   }
 
   if (retVal == KIN_ILL_INPUT) {
-    std::cerr << "KINSVtolerances - The relative error tolerance was negative "
-                 "or the absolute tolerance vector had a negative component"
+    std::cerr << "KINSetScaledStepTol - The tolerance was negative"
               << std::endl;
     return false;
   }
@@ -1157,8 +1173,8 @@ bool KINSOLInstance::kinsolSSTolerance() {
   return retVal == KIN_SUCCESS;
 }
 
-bool KINSOLInstance::kinsolSetMaxNewtonStep() {
-  auto retVal = KINSetMaxNewtonStep(kinsolMemory, getOptions().maxNewtonStep);
+bool KINSOLInstance::kinsolSetMaxNewtonStep(realtype maxNewtonStep) {
+  auto retVal = KINSetMaxNewtonStep(kinsolMemory, maxNewtonStep);
 
   if (retVal == KIN_MEM_NULL) {
     std::cerr << "KINSetMaxNewtonStep - The kinsol_mem pointer is NULL"
