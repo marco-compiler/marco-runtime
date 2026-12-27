@@ -2,6 +2,7 @@
 
 #include "marco/Runtime/Solvers/KINSOL/Instance.h"
 #include "kinsol/kinsol.h"
+#include "marco/Runtime/Simulation/FailureHandler.h"
 #include "marco/Runtime/Simulation/Options.h"
 #include "marco/Runtime/Solvers/KINSOL/Options.h"
 #include "marco/Runtime/Solvers/KINSOL/Profiler.h"
@@ -16,6 +17,7 @@
 #include <iostream>
 #include <set>
 
+using namespace marco::runtime;
 using namespace marco::runtime::sundials;
 using namespace marco::runtime::sundials::kinsol;
 
@@ -1412,10 +1414,7 @@ static void kinsolSolve_void(void *instance) {
   if (!static_cast<KINSOLInstance *>(instance)->solve()) {
     // The variables do not satisfy the equations. Going on with the simulation
     // would silently lead to wrong results.
-    std::cerr << "Simulation terminated: can't solve the algebraic system"
-              << std::endl;
-
-    std::exit(EXIT_FAILURE);
+    FailureHandler::getInstance().fail("can't solve the algebraic system");
   }
 }
 

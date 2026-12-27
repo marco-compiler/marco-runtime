@@ -28,6 +28,22 @@ target_link_libraries(MARCORuntimeSchedulerTest
     PUBLIC
     Simulation_static)
 
+marco_add_unittest(MARCORuntimeFailureHandlerTest
+    FailureHandlerTest.cpp)
+
+target_link_libraries(MARCORuntimeFailureHandlerTest
+    PUBLIC
+    FailureHandler_static)
+
+marco_add_unittest(MARCORuntimeSimulationTest
+    ../lib/Drivers/Driver.cpp
+    ../lib/Printers/Printer.cpp
+    SimulationTest.cpp)
+
+target_link_libraries(MARCORuntimeSimulationTest
+    PUBLIC
+    Simulation_static)
+
 if (MARCO_ENABLE_SUNDIALS)
     marco_add_unittest(MARCORuntimeKINSOLTest
         KINSOLTest.cpp)
