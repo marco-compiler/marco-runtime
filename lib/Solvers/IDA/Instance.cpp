@@ -1,6 +1,7 @@
 #ifdef SUNDIALS_ENABLE
 
 #include "marco/Runtime/Solvers/IDA/Instance.h"
+#include "marco/Runtime/Simulation/FailureHandler.h"
 #include "marco/Runtime/Simulation/Options.h"
 #include "marco/Runtime/Solvers/IDA/Options.h"
 #include "marco/Runtime/Solvers/IDA/Profiler.h"
@@ -8,10 +9,12 @@
 #include <algorithm>
 #include <atomic>
 #include <cassert>
+#include <cstdlib>
 #include <functional>
 #include <iomanip>
 #include <iostream>
 #include <set>
+#include <string>
 
 using namespace ::marco::runtime;
 using namespace ::marco::runtime::sundials;
@@ -749,6 +752,10 @@ bool IDAInstance::calcIC() {
       std::cerr << "IDACalcIC - IDACalcIC failed to get convergence of the "
                    "Newton iterations"
                 << std::endl;
+    } else {
+      char *flagName = IDAGetReturnFlagName(calcICRetVal);
+      std::cerr << "IDACalcIC - Failed with status " << flagName << std::endl;
+      std::free(flagName);
     }
 
     return false;
@@ -819,8 +826,10 @@ bool IDAInstance::step() {
              "other input to the solver was either illegal or missing"
           << std::endl;
     } else if (solveRetVal == IDA_TOO_MUCH_WORK) {
-      std::cerr << "IDASolve - The solver took mxstep internal steps but could "
-                   "not reach tout"
+      std::cerr << "IDASolve - The solver took " << getOptions().maxSteps
+                << " internal steps but could not reach the next output time. "
+                   "Increase the limit with --ida-max-steps, or decrease the "
+                   "time step"
                 << std::endl;
     } else if (solveRetVal == IDA_TOO_MUCH_ACC) {
       std::cerr << "IDASolve - The solver could not satisfy the accuracy "
@@ -862,6 +871,10 @@ bool IDAInstance::step() {
                 << std::endl;
     } else if (solveRetVal == IDA_RTFUNC_FAIL) {
       std::cerr << "IDASolve - The rootfinding function failed" << std::endl;
+    } else {
+      char *flagName = IDAGetReturnFlagName(solveRetVal);
+      std::cerr << "IDASolve - Failed with status " << flagName << std::endl;
+      std::free(flagName);
     }
 
     return false;
@@ -2031,8 +2044,12 @@ RUNTIME_FUNC_DEF(idaCreate, PTR(void))
 // idaCalcIC
 
 static void idaCalcIC_void(void *instance) {
-  [[maybe_unused]] bool result = static_cast<IDAInstance *>(instance)->calcIC();
-  assert(result && "Can't compute the initial values of the variables");
+  if (!static_cast<IDAInstance *>(instance)->calcIC()) {
+    // The variables do not satisfy the equations. Going on with the simulation
+    // would silently lead to wrong results.
+    FailureHandler::getInstance().fail(
+        "can't compute the initial values of the variables");
+  }
 }
 
 RUNTIME_FUNC_DEF(idaCalcIC, void, PTR(void))
@@ -2041,8 +2058,12 @@ RUNTIME_FUNC_DEF(idaCalcIC, void, PTR(void))
 // idaStep
 
 static void idaStep_void(void *instance) {
-  [[maybe_unused]] bool result = static_cast<IDAInstance *>(instance)->step();
-  assert(result && "IDA step failed");
+  auto *idaInstance = static_cast<IDAInstance *>(instance);
+
+  if (!idaInstance->step()) {
+    FailureHandler::getInstance().fail(
+        "IDA failed at time " + std::to_string(idaInstance->getCurrentTime()));
+  }
 }
 
 RUNTIME_FUNC_DEF(idaStep, void, PTR(void))

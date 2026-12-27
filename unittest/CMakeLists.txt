@@ -55,4 +55,15 @@ if (MARCO_ENABLE_SUNDIALS)
     target_link_libraries(MARCORuntimeKINSOLTest
         PUBLIC
         SolverKINSOL_static)
+
+    marco_add_unittest(MARCORuntimeIDATest
+        IDATest.cpp)
+
+    target_compile_definitions(MARCORuntimeIDATest
+        PRIVATE
+        SUNDIALS_ENABLE)
+
+    target_link_libraries(MARCORuntimeIDATest
+        PUBLIC
+        SolverIDA_static)
 endif()
