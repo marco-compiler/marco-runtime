@@ -927,6 +927,7 @@ void KINSOLInstance::computeNNZ() {
 }
 
 void KINSOLInstance::computeThreadChunks() {
+  ThreadPool &threadPool = ThreadPool::getInstance();
   unsigned int numOfThreads = threadPool.getNumOfThreads();
 
   int64_t chunksFactor = getOptions().equationsChunksFactor;
@@ -1084,6 +1085,7 @@ void KINSOLInstance::equationsParallelIteration(
                        const JacobianSeedsMap &jacobianSeedsMap)>
         processFn) {
   // Shard the work among multiple threads.
+  ThreadPool &threadPool = ThreadPool::getInstance();
   unsigned int numOfThreads = threadPool.getNumOfThreads();
   std::atomic_size_t chunkIndex = 0;
 

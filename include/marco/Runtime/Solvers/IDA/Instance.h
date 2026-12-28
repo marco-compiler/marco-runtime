@@ -330,7 +330,6 @@ private:
   std::map<Variable, size_t> stateVariablesMapping;
 
   // Thread pool.
-  ThreadPool threadPool;
 
   // Memory pool ID.
   uint64_t memoryPoolId;

@@ -49,13 +49,13 @@ endif()
 set(SOLVER_LINKED_LIBS
     OptionsKINSOL
     SolverSUNDIALS
-    Modeling
-    Multithreading)
+    Modeling)
 
 target_link_libraries(SolverKINSOL
     PUBLIC
     ${SOLVER_LINKED_LIBS}
     FailureHandler
+    Multithreading
     OptionsSimulation
     Support)
 
@@ -63,6 +63,7 @@ target_link_libraries(SolverKINSOL_static
     PUBLIC
     ${SOLVER_LINKED_LIBS}
     FailureHandler_static
+    Multithreading_static
     OptionsSimulation_static
     Support_static)
 

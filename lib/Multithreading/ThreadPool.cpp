@@ -1,7 +1,22 @@
 #include "marco/Runtime/Multithreading/ThreadPool.h"
 #include "marco/Runtime/Multithreading/Options.h"
+#include <cassert>
+
+namespace marco::runtime {
+ThreadPool &ThreadPool::getInstance() {
+  // Never destroyed, as the program may be terminated by one of the threads,
+  // which would wait for its own completion.
+  static auto *instance = new ThreadPool();
+  return *instance;
+}
+} // namespace marco::runtime
 
 #ifdef THREADS_ENABLE
+
+namespace {
+/// Whether the current thread belongs to the pool.
+thread_local bool isPoolThread = false;
+} // namespace
 
 namespace marco::runtime {
 ThreadPool::ThreadPool()
@@ -20,36 +35,18 @@ ThreadPool::ThreadPool()
   }
 }
 
-ThreadPool::~ThreadPool() {
-  {
-    std::lock_guard<std::mutex> lock(queueMutex);
-    shouldTerminate = true;
-  }
-
-  queueCondition.notify_all();
-
-  for (std::thread &activeThread : threads) {
-    activeThread.join();
-  }
-
-  threads.clear();
-}
-
 unsigned int ThreadPool::getNumOfThreads() const { return numOfThreads; }
 
 void ThreadPool::threadLoop() {
+  isPoolThread = true;
+
   while (true) {
     std::function<void()> job;
 
     {
       std::unique_lock<std::mutex> lock(queueMutex);
 
-      queueCondition.wait(lock,
-                          [this] { return !jobs.empty() || shouldTerminate; });
-
-      if (shouldTerminate) {
-        return;
-      }
+      queueCondition.wait(lock, [this] { return !jobs.empty(); });
 
       job = jobs.front();
       jobs.pop();
@@ -78,6 +75,7 @@ void ThreadPool::async(const std::function<void()> &job) {
 }
 
 void ThreadPool::wait() {
+  assert(!isPoolThread && "The jobs can't wait for the completion of the pool");
   std::unique_lock<std::mutex> lockGuard(queueMutex);
 
   completionCondition.wait(lockGuard,

@@ -21,6 +21,13 @@ target_link_libraries(MARCORuntimeModelingTest
     PUBLIC
     Modeling)
 
+marco_add_unittest(MARCORuntimeThreadPoolTest
+    ThreadPoolTest.cpp)
+
+target_link_libraries(MARCORuntimeThreadPoolTest
+    PUBLIC
+    Multithreading)
+
 marco_add_unittest(MARCORuntimeSchedulerTest
     SchedulerTest.cpp)
 
