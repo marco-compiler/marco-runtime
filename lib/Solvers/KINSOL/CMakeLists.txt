@@ -55,12 +55,14 @@ set(SOLVER_LINKED_LIBS
 target_link_libraries(SolverKINSOL
     PUBLIC
     ${SOLVER_LINKED_LIBS}
+    FailureHandler
     OptionsSimulation
     Support)
 
 target_link_libraries(SolverKINSOL_static
     PUBLIC
     ${SOLVER_LINKED_LIBS}
+    FailureHandler_static
     OptionsSimulation_static
     Support_static)
 

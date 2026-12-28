@@ -102,7 +102,8 @@ struct Options {
   // Maximum scaled length of a Newton step. Five consecutive steps of this
   // length make the solve fail, so solutions far from the initial guess may
   // require a larger value. Zero means 1000 times the scaled norm of the
-  // initial guess, considered at least 1.
+  // initial guess, considered at least the one of a vector of ones. In this
+  // case, the limit is automatically increased if it is not sufficient.
   realtype maxNewtonStep = 0;
 
   // Whether to turn on or off the linesearch algorithm.

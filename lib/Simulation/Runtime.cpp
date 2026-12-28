@@ -6,6 +6,7 @@
 #include "marco/Runtime/Printers/Printer.h"
 #include "marco/Runtime/Profiling/Profiling.h"
 #include "marco/Runtime/Simulation/CLI.h"
+#include "marco/Runtime/Simulation/FailureHandler.h"
 #include "marco/Runtime/Simulation/Options.h"
 #include "marco/Runtime/Simulation/Profiler.h"
 #include <cassert>
@@ -298,6 +299,10 @@ void runtimeDeinit(Simulation &simulationInfo) {
 
   // Tell the printer that the simulation has begun.
   simulation.getPrinter()->simulationBegin();
+
+  // The printer may have not written yet all the values it has received.
+  FailureHandler::ScopedAction flushPrinter(
+      [&]() { simulation.getPrinter()->simulationEnd(); });
 
   // Compute the initial conditions and print their values.
   SIMULATION_PROFILER_INITIAL_MODEL_START

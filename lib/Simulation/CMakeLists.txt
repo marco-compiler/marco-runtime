@@ -8,6 +8,13 @@ marco_add_runtime_shared_library(OptionsSimulation
 marco_add_runtime_static_library(OptionsSimulation_static
     ${OPTIONS_SRC})
 
+# Declare the libraries handling the failures.
+marco_add_runtime_shared_library(FailureHandler
+    FailureHandler.cpp)
+
+marco_add_runtime_static_library(FailureHandler_static
+    FailureHandler.cpp)
+
 # Declare the library driving the simulation.
 # Both the versions lead to static objects, but differ in the linked libraries.
 # The '_static' version depends only on static libraries.
@@ -34,11 +41,13 @@ set(SIMULATION_LINKED_LIBS
 target_link_libraries(Simulation
     PUBLIC
     ${SIMULATION_LINKED_LIBS}
-    DriverKINSOL)
+    DriverKINSOL
+    FailureHandler)
 
 target_link_libraries(Simulation_static
     PUBLIC
-    ${SIMULATION_LINKED_LIBS})
+    ${SIMULATION_LINKED_LIBS}
+    FailureHandler_static)
 
 if (MPI_FOUND)
     target_link_libraries(Simulation

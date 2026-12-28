@@ -56,12 +56,14 @@ set(SOLVER_LINKED_LIBS
 target_link_libraries(SolverIDA
     PUBLIC
     ${SOLVER_LINKED_LIBS}
+    FailureHandler
     OptionsSimulation
     Support)
 
 target_link_libraries(SolverIDA_static
     PUBLIC
     ${SOLVER_LINKED_LIBS}
+    FailureHandler_static
     OptionsSimulation_static
     Support_static)
 
